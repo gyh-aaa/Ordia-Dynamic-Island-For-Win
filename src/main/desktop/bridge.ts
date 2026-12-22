@@ -8,6 +8,7 @@ export function asset(file:string){
 }
 export type Front={target:string;full:boolean;maximized:boolean;browser:boolean;crowded:boolean;x:number;y:number;caret:Electron.Point|null};
 export class Bridge{
+  onPinHover?:(over:boolean)=>void;
   onEscape?:()=>void;
   onFlash?:(app:'企业微信'|'微信')=>void;
   private child?:ChildProcessWithoutNullStreams;
@@ -24,6 +25,7 @@ export class Bridge{
       try{
         const msg=JSON.parse(line);
         if(msg.eventName==='change')this.onChange(msg.seq);
+        else if(msg.eventName==='pinHover')this.onPinHover?.(msg.active);
         else if(msg.eventName==='dismiss')this.onEscape?.();
         else if(msg.eventName==='flash')this.onFlash?.(msg.app);
         else this.pending.get(msg.id)?.(msg.value,msg.error);
@@ -43,7 +45,7 @@ export class Bridge{
     return new Promise((resolve,reject)=>{
       if(!this.child?.stdin.writable)return reject(new Error('Windows 辅助程序未就绪'));
       const id=++this.id;
-      const timer=setTimeout(()=>this.pending.get(id)?.(null,'Windows 操作超时'),4000);
+      const timer=setTimeout(()=>this.pending.get(id)?.(null,'Windows 操作超时'),cmd==='pinDrag'?120000:4000);
       this.pending.set(id,(value,error)=>{
         clearTimeout(timer);this.pending.delete(id);
         if(error)reject(new Error(error));else resolve(value);

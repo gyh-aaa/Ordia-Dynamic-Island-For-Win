@@ -37,6 +37,9 @@ export function Settings({state,change}:Input){
     <h3>时钟</h3>
     {toggle('twelve','12 小时制')}{toggle('seconds','显示秒数')}{toggle('decor','昼夜图标')}
     {select('side','右侧信息',[['weekday','星期'],['date','日期'],['count','暂存数量'],['none','留空']])}
+    <h3>桌面贴图</h3>
+    {toggle('restorePins','下次启动恢复贴图')}{toggle('snapPins','拖动时吸附屏幕边缘')}{toggle('plainPins','新贴图使用直角无边框')}
+    <p>按住 Shift 拖出图片可在任意窗口上贴图。拖动贴图边缘或滚动滚轮缩放，Ctrl + 滚轮调整透明度，Alt + 拖动查看局部。启用穿透后可在贴图管理中解除。</p>
     <h3>文件和剪贴板</h3>
     {toggle('duplicate','默认暂存独立副本')}{toggle('record','记录本机剪贴板')}
     {select('images','复制图片时',[['notify','显示缩略图'],['silent','仅记录'],['stash','自动加入暂存']])}

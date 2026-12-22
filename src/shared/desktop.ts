@@ -1,11 +1,13 @@
+import type {PinSummary} from './pins';
 import type {Notice,Song,Activity} from './activities';
 export type Kind = 'image' | 'file' | 'folder' | 'text' | 'link' | 'path' | 'color' | 'xml' | 'json';
 export type ShelfItem = {
   id: string; name: string; kind: Kind; paths: string[]; size: number; time: number; source: string;
   pinned?: boolean; text?: string; html?: string; detail?: string; missing?: boolean;
 };
-export type Page = 'shelf' | 'history' | 'settings' | 'reports';
+export type Page = 'shelf' | 'history' | 'settings' | 'reports' | 'pins';
 export const desktopDefaults = {
+  restorePins:false,plainPins:false,snapPins:true,hotPins:'Alt+Shift+H',hotUnlock:'Alt+Shift+U',
   reports:true, promptSeconds:6, reminder:false, reminderAt:'17:50', reportStyle:'plain',
   tasks:true, wecom:true, wechat:true, muteUntil:0, dnd:false, quietFrom:'22:00', quietTo:'08:00',
   workOnly:false, media:true, split:true,
@@ -18,7 +20,7 @@ export const desktopDefaults = {
 };
 export type DesktopPrefs=typeof desktopDefaults;
 export type DeskState = {
-  scene:DockScene; catalog:number; prefs:DesktopPrefs; shelf:ShelfItem[]; clips:ShelfItem[]; errors:string[];
+  pins:PinSummary[]; scene:DockScene; catalog:number; prefs:DesktopPrefs; shelf:ShelfItem[]; clips:ShelfItem[]; errors:string[];
   displays:{id:string; label:string}[]; width:number; height:number; factor:number;
 };
 export type DockScene='desktop'|'compact'|'strip';
@@ -34,7 +36,7 @@ export function dockClock(factor:number,p:DesktopPrefs,scene:DockScene){
   const width=(small?158:166)+(seconds?23:0)+(p.twelve?20:0)+(p.side==='date'?10:0)-(p.decor?0:22)-(p.side==='none'?37:0);
   return {seconds,width:Math.round(width*unit),height:Math.round((small?30:38)*unit),unit};
 }
-export type DeskEvent = {type:'scene';scene:DockScene}|{type:'notice';notice:Notice}|{type:'song';song?:Song}|{type:'job';job?:Activity}|{type:'open'; page: Page; quick?:boolean} | {type:'close'|'leave'|'enter'|'dismiss'} |
+export type DeskEvent = {type:'pinDrag';active:boolean;over:boolean}|{type:'scene';scene:DockScene}|{type:'notice';notice:Notice}|{type:'song';song?:Song}|{type:'job';job?:Activity}|{type:'open'; page: Page; quick?:boolean} | {type:'close'|'leave'|'enter'|'dismiss'} |
   {type:'info'; message:string} | {type:'images'; ids:string[]};
 export function metrics(width:number,height:number,scale:number) {
   const base = Math.min(width,height*2);
@@ -54,6 +56,6 @@ export function detectText(s:string):Kind {
   if(/^[\[{]/.test(v)){try{JSON.parse(v);return 'json';}catch{}}
   return 'text';
 }
-export const shortcuts = {hotHistory:'剪贴板', hotShelf:'文件暂存', hotAdd:'暂存剪贴板内容', hotSave:'保存当前图片'};
+export const shortcuts = {hotHistory:'剪贴板', hotShelf:'文件暂存', hotAdd:'暂存剪贴板内容', hotSave:'保存当前图片',hotPins:'隐藏 / 显示全部贴图',hotUnlock:'解除所有贴图穿透'};
 export type HotKey=keyof typeof shortcuts;
 export const isPath=(item:ShelfItem)=>item.paths.length>0;

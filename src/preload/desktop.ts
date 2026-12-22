@@ -11,5 +11,5 @@ contextBridge.exposeInMainWorld('desk',{
   blur:(cb:()=>void)=>listen('desk:blur',cb),
   path:(file:File)=>webUtils.getPathForFile(file),
   hit:(rect:unknown)=>ipcRenderer.send('desk:hit',rect),
-  drag:(ids:string[])=>ipcRenderer.send('desk:drag',ids)
+  drag:(ids:string[],shift:boolean)=>ipcRenderer.send('desk:drag',ids,shift)
 });

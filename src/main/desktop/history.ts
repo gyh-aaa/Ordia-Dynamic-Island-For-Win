@@ -79,6 +79,18 @@ export class History{
       }else this.warn('图片超出缓存限额');
     }).catch(e=>this.warn(e.message));
   }
+  async writePin(value:string|Buffer){
+    this.activeWrite=true;
+    try{
+      if(typeof value==='string')clipboard.writeText(value);
+      else{
+        const image=nativeImage.createFromBuffer(value);
+        if(image.isEmpty())throw Error('无法复制图片');
+        clipboard.writeImage(image);
+      }
+      this.skip=await this.bridge.call<number>('seq');
+    }finally{this.activeWrite=false;}
+  }
   async write(items:ShelfItem[],mode='normal'){
     const item=items[0];
     this.activeWrite=true;

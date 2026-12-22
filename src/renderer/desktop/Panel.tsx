@@ -1,14 +1,29 @@
 import {useState,useEffect,useRef,useMemo, type MouseEvent} from 'react';
 import {Archive,ClipboardList,ClipboardPlus,Folder,File,ImageIcon,FileCode2,FolderPlus,FilePlus2,LayoutGrid,List,MoreHorizontal,Star,Pin,PinOff,Search,Check,Trash2,Copy,ArrowLeft,X,Settings2,Inbox,Link,Type,Pause,Play,ChevronRight,PackageOpen} from 'lucide-react';
 import {DeskState,DesktopPrefs,Page,ShelfItem} from '../../shared/desktop';
+import {PinBoard} from './PinBoard';
 import {Reports} from './Reports';
 import {BookOpenCheck} from 'lucide-react';
 import {Settings} from './Settings';
 import QRCode from 'qrcode';
 
 const api=window.desk;
+const pinTipKey='ordia.5.1.pinTipDismissed';
+function PinTip(){
+  const [dismissed,dismiss]=useState(()=>localStorage.getItem(pinTipKey)==='1');
+  if(dismissed)return null;
+  return <aside className="pinTip">
+    <Pin aria-hidden="true"/>
+    <div><strong>5.1 新功能 · 桌面贴图</strong>
+      <small>拖出图片到桌面，拉动边角缩放。选两张图可对比。</small>
+    </div>
+    <button className="round" title="不再提示" aria-label="不再提示" onClick={()=>{
+      dismiss(true);localStorage.setItem(pinTipKey,'1');
+    }}><X/></button>
+  </aside>;
+}
 const labels={image:'图片',file:'文件',folder:'文件夹',xml:'XML',json:'JSON',path:'路径',color:'颜色',link:'网址',text:'文本'};
-const title={reports:'工作日报',shelf:'文件暂存',history:'剪贴板',settings:'桌面设置'};
+const title={pins:'桌面贴图',reports:'工作日报',shelf:'文件暂存',history:'剪贴板',settings:'桌面设置'};
 function displayName(row:ShelfItem,compact:boolean){
   if(row.detail&&row.kind==='image')return '截图 · '+new Date(row.time).toLocaleTimeString('zh-CN',{hour12:false});
   return compact&&row.name.length>14?row.name.slice(0,6)+'…'+row.name.slice(-7):row.name;
@@ -41,7 +56,7 @@ export function Thumb({item,large=false}:{item:ShelfItem;large?:boolean}){
     {src?<img draggable={false} src={src}/>:item.kind==='color'?<span style={{background:item.text?.trim()}}/>:<Glyph strokeWidth={1.6}/>}</span>;
 }
 export function drag(e:React.DragEvent,ids:string[]){
-  e.preventDefault();e.stopPropagation();api.drag(ids);
+  e.preventDefault();e.stopPropagation();api.drag(ids,e.shiftKey);
 }
 function pretty(row:ShelfItem) {
   const s=row.text||'';
@@ -89,6 +104,7 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
   const chosen=rows.filter(r=>sel.includes(r.id)), current=chosen[0]||rows[0];
   const ids=chosen.length?chosen.map(r=>r.id):current?[current.id]:[];
   const allFiles=chosen.length?chosen.every(i=>i.paths.length):!!current?.paths.length;
+  const canStick=chosen.length?chosen.every(r=>r.kind==='image'&&!r.missing):current?.kind==='image'&&!current.missing;
   const selection=chosen.length?chosen:rows;
   const total=selection.reduce((n,row)=>n+row.size,0);
   const close=()=>api.call('close');
@@ -127,7 +143,7 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
         if(confirm)ask(false);else if(menu)showMenu(false);else if(view)preview(undefined);else if(search)setSearch('');else close();
         return;
       }
-      if(page==='settings'||page==='reports'||menu||confirm||!current)return;
+      if(page==='pins'||page==='settings'||page==='reports'||menu||confirm||!current)return;
       const input=e.target instanceof HTMLInputElement;
       if(input&&(search||!chosen.length)&&[' ','Delete'].includes(e.key))return;
       if(e.ctrlKey&&input&&(search||window.getSelection()?.toString()))return;
@@ -154,6 +170,7 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
   const options=[
     ...(shelf?[['添加文件','pick'],['添加文件夹','folder'],['从剪贴板添加','current']]:[]),
     ...(current?[
+      ...(canStick?[['贴到桌面','stick'],...(ids.length===2?[['双图对比','compare']]:[])]:[]),
       ...(history&&current.text&&current.text.trim().length<=512&&!/[\r\n]/.test(current.text.trim())?[['记录日报','reportPick']]:[]),
       ...(history?[['粘贴','paste'],['粘贴纯文本','plain'],['加入暂存','stash']]:[['打开','launch']]),
       ['复制','copy'],[current.pinned?'取消固定':'固定到顶部','pin'],['预览','preview'],
@@ -186,22 +203,23 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
   if(view)return <div className="panel">
     <header>{iconButton('返回',<ArrowLeft/>,()=>preview(undefined))}<strong>{view.name}</strong>{iconButton('关闭',<X/>,close)}</header>
     <div className="preview scroll" draggable={view.kind==='image'} onDragStart={e=>{if(view.kind==='image')drag(e,[view.id]);}}>{qr?<img src={qr}/>:view.kind==='image'?<Thumb item={view} large/>:<pre>{content}</pre>}</div>
-    <footer><button onClick={()=>run('copy')}>复制</button>{view.kind!=='folder'&&<button onClick={()=>run('save')}>另存为</button>}{history&&<button onClick={()=>run('stash')}>加入暂存</button>}</footer>
+    <footer>{view.kind==='image'&&<button onClick={()=>run('stick',{ids:[view.id]})}><Pin/>贴到桌面</button>}<button onClick={()=>run('copy')}>复制</button>{view.kind!=='folder'&&<button onClick={()=>run('save')}>另存为</button>}{history&&<button onClick={()=>run('stash')}>加入暂存</button>}</footer>
   </div>;
   return <div className={'panel '+(quick?'quick':'')}>
     {page==='reports'?<Reports state={state} warn={warn}/>:<>
     <header><div><h2>{quick?'快速粘贴':title[page]}</h2>
-      {page!=='settings'&&<small>{chosen.length?'已选 '+chosen.length:rows.length+' 项'}{shelf&&total?' · '+bytes(total):''}</small>}</div>
+      {page==='pins'?<small>{state.pins.length} 张</small>:page!=='settings'&&<small>{chosen.length?'已选 '+chosen.length:rows.length+' 项'}{shelf&&total?' · '+bytes(total):''}</small>}</div>
       <span className="spacer"/>
       {shelf&&iconButton(list?'网格视图':'列表视图',list?<LayoutGrid/>:<List/>,()=>toggle(!list))}
       {history&&state.prefs.record&&iconButton('暂停记录',<Pause/>,()=>updatePrefs({record:false}))}
-      {page!=='settings'&&<button className="simple" onClick={()=>{select(!multi);set([]);}}>{multi?'完成':'选择'}</button>}
+      {page!=='pins'&&page!=='settings'&&<button className="simple" onClick={()=>{select(!multi);set([]);}}>{multi?'完成':'选择'}</button>}
       {!quick&&iconButton(pinned?'取消固定窗口':'固定窗口',pinned?<PinOff/>:<Pin/>,onPin)}
-      {page!=='settings'&&iconButton('更多操作',<MoreHorizontal/>,()=>showMenu(true))}
+      {page!=='pins'&&page!=='settings'&&iconButton('更多操作',<MoreHorizontal/>,()=>showMenu(true))}
       {iconButton('收起',<X/>,close)}
     </header>
-    {page==='settings'?<Settings state={state} change={updatePrefs}/>:<>
+    {page==='pins'?<PinBoard state={state} warn={warn}/>:page==='settings'?<Settings state={state} change={updatePrefs}/>:<>
       {history&&!state.prefs.record&&<div className="optin"><span>历史记录已关闭<small>{state.prefs.reports?'作品名识别仍开启，可在设置中关闭':'开启后，新复制的内容保存在本机'}</small></span><button onClick={()=>updatePrefs({record:true})}><Play/>开启记录</button></div>}
+      {(shelf||history&&state.prefs.record)&&!multi&&<PinTip/>}
       {(history||list||state.shelf.length>9)&&<div className="search"><Search/><input ref={query} value={search} placeholder={history?'搜索剪贴板':'搜索文件或路径'} onChange={e=>setSearch(e.target.value)}/></div>}
       {history&&<div className="filters">{[...(batch.length?['本组']:[]),'全部','文本','图片','文件','收藏'].map(f=><button key={f} className={filter===f?'active':''} onClick={()=>setFilter(f)}>{f}</button>)}</div>}
       {rows.length===0?<div className="empty">
@@ -218,6 +236,7 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
             onContextMenu={e=>{e.preventDefault();if(!checked)set([row.id]);showMenu(true);}}>
             <Thumb item={row}/><span className="entryText"><strong>{displayName(row,shelf&&!list)}</strong>
               <small>{row.missing?'路径失效':history?[sourceName(row.source)||labels[row.kind],row.detail,ago(row.time)].filter(Boolean).join(' · '):row.paths[0]}</small></span>
+            {!multi&&row.kind==='image'&&!row.missing&&(history||list)&&<button className="simple stickItem" title="贴到桌面" onDoubleClick={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();void run('stick',{ids:[row.id]});}}><Pin/></button>}
             {multi?<span className="check">{checked&&<Check/>}</span>:history?
               <button title="收藏" className={row.pinned?'favorite':'simple'} onClick={e=>{e.stopPropagation();void run('pin',{ids:[row.id]});}}><Star/></button>:
               row.pinned?<Pin className="marker"/>:null}
@@ -228,12 +247,15 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
         {multi&&<button onClick={toggleAll}>全选</button>}
         {chosen.length>0&&<>
           <button onClick={()=>run('copy')}><Copy/>复制</button>
+          {canStick&&<button onClick={()=>run('stick')}>贴图</button>}
+          {canStick&&chosen.length===2&&<button onClick={()=>run('compare')}>双图对比</button>}
           {history?<button onClick={()=>run('stash')}>暂存</button>:<button onClick={()=>run('zip')}>打包</button>}
           {chosen.length===1&&<button onClick={()=>showPreview(current)}>预览</button>}
           {history&&chosen.length===1&&<button onClick={()=>run('paste')}>粘贴</button>}
           {iconButton('移除',<Trash2/>,()=>ask(true))}
         </>}
       </footer>:history&&filter==='本组'&&rows.length?<footer>
+        <button onClick={()=>run('stick',{ids:rows.map(r=>r.id)})}>整组贴图</button>
         <button onClick={()=>run('savePictures',{ids:rows.map(r=>r.id)})}>保存本组</button>
         <button onClick={()=>run('stash',{ids:rows.map(r=>r.id)})}>全部暂存</button>
         <button onClick={()=>run('zip',{ids:rows.map(r=>r.id)})}>打包</button>
@@ -243,7 +265,7 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
       </footer>:null}
     </>}
     </>}
-    {!quick?<nav>{([['shelf','暂存',Inbox],['history','剪贴板',ClipboardList],['reports','日报',BookOpenCheck],['settings','设置',Settings2]] as const).map(([id,label,Glyph])=>
+    {!quick?<nav>{([['shelf','暂存',Inbox],['history','剪贴板',ClipboardList],['reports','日报',BookOpenCheck],['pins','贴图',Pin],['settings','设置',Settings2]] as const).map(([id,label,Glyph])=>
       <button key={id} className={page===id?'active':''} onClick={()=>onPage(id)}><Glyph/>{label}</button>)}</nav>:
       <small className="hint">↑ ↓ 选择　Enter 粘贴　Ctrl + Enter 复制　Esc 关闭</small>}
     {menu&&<div className="veil" onClick={()=>showMenu(false)}><div className="options scroll" onClick={e=>e.stopPropagation()}>

@@ -8,14 +8,14 @@ import '@fontsource-variable/inter';
 import './desktop.css';
 import './live.css';
 import './dock.css';
-import {BookOpenCheck,Music2} from 'lucide-react';
+import {BookOpenCheck,Music2,Pin} from 'lucide-react';
 import type {Notice,Song,Activity} from '../../shared/activities';
 import {Alert,insertNotice,Job,Player,noticeWidths,compactHeight} from './Live';
 
 type Listener<T>=(cb:(v:T)=>void)=>()=>void;
 declare global{interface Window{desk:{
   call:(method:string,arg?:any)=>Promise<any>;state:Listener<DeskState>;event:Listener<DeskEvent>;blur:Listener<void>;
-  path:(f:File)=>string;hit:(r:{x:number;y:number;width:number;height:number;sub:number;docked:boolean;radius:number})=>void;drag:(ids:string[])=>void;
+  path:(f:File)=>string;hit:(r:{x:number;y:number;width:number;height:number;sub:number;docked:boolean;radius:number})=>void;drag:(ids:string[],shift:boolean)=>void;
 }}}
 const api=window.desk;
 function Clock({state,seconds}:{state:DeskState;seconds:boolean}){
@@ -43,6 +43,8 @@ function Island(){
   const [state,sync]=useState<DeskState>(),[page,show]=useState<Page>(),[quick,setQuick]=useState(false);
   const [pin,fixed]=useState(false),[hover,over]=useState(false),[entry,enter]=useState(false);
   const [drop,dropping]=useState(0),[toast,notify]=useState(''),[shots,images]=useState<string[]>([]),[batch,setBatch]=useState<string[]>([]);
+  const [dragging,dragState]=useState<{over:boolean}>();
+  const singleClick=useRef(0);
   const [idle,fade]=useState(false);
   const [queue,updateQueue]=useState<Notice[]>([]),[job,setJob]=useState<Activity>(),[song,setSong]=useState<Song>();
   const [expanded,expand]=useState(false);
@@ -60,6 +62,7 @@ function Island(){
   useEffect(()=>{
     const off=api.state(sync);
     const events=api.event(e=>{
+      if(e.type==='pinDrag'){dragState(e.active?{over:e.over}:undefined);if(e.active){images([]);clearTimeout(singleClick.current);}}
       if(e.type==='scene')sync(s=>s?{...s,scene:e.scene}:s);
       if(e.type==='notice'){updateQueue(list=>insertNotice(list,e.notice));expand(false);}
       if(e.type==='song'){setSong(e.song);if(!e.song)expand(false);}
@@ -103,7 +106,7 @@ function Island(){
   const docked=!!p?.dock&&!quick;
   const clock=dockClock(f,state?.prefs??desktopDefaults,state?.scene||'desktop');
   const strip=docked&&state?.scene==='strip'&&!hover;
-  const mode=drop?'drop':page?'panel':toast?'toast':next&&next.kind!=='chat'?'notice':pics.length&&!p?.privacy?'pics':next?'notice':
+  const mode=dragging?'clock':drop?'drop':page?'panel':toast?'toast':next&&next.kind!=='chat'?'notice':pics.length&&!p?.privacy?'pics':next?'notice':
     expanded&&song?'player':strip?'thin':job?'job':music?'song':hover&&p?.hover?'hover':idle&&p?.autoHide?'thin':'clock';
   const side=p?.split&&!page&&!drop&&mode!=='clock'&&mode!=='thin'&&mode!=='hover'?
     job&&mode!=='job'?'job':music&&mode!=='player'&&mode!=='song'?'song':'':'';
@@ -130,14 +133,15 @@ function Island(){
     if(!expanded||entry)return;
     const t=setTimeout(()=>expand(false),6000);return ()=>clearTimeout(t);
   },[expanded,entry]);
-  const top=docked?0:quick?4:Math.min(p?.top??8,Math.max(0,window.innerHeight-m.maxH-8));
+  const top=dragging?0:docked?0:quick?4:Math.min(p?.top??8,Math.max(0,window.innerHeight-m.maxH-8));
   const noticeWidth=next?.kind==='result'&&next.job.status==='done'&&!next.job.folder?306:next&&noticeWidths[next.kind];
-  const w=mode==='notice'?noticeWidth:mode==='player'?340:shortcuts?364:mode==='job'?294:mode==='song'?248:
+  const w=mode==='notice'?noticeWidth:mode==='player'?340:shortcuts?(state?.pins.length?436:364):mode==='job'?294:mode==='song'?248:
     mode==='drop'?365:mode==='toast'?Math.min(410,Math.max(210,toast.length*15+60)):
-    mode==='pics'?322:mode==='hover'?(song?384:345):mode==='thin'?92:0;
+    mode==='pics'?378:mode==='hover'?(state?.pins.length?428:song?384:345):mode==='thin'?92:0;
   const slot=fused?compact:0;
   const contentW=mode==='panel'?m.panel:w?Math.round(w*unit):docked?clock.width:m.pill+(p?.seconds?22*f:0)+(p?.twelve?14*f:0);
-  const targetW=Math.min(window.innerWidth-(docked?36:20)-sub,contentW+slot);
+  const pinBadge=mode==='clock'&&!!state?.pins.length&&!dragging;
+  const targetW=Math.min(window.innerWidth-(docked?36:20)-sub,contentW+slot+(pinBadge?Math.round(44*unit):0));
   const targetH=mode==='notice'&&next.kind==='choose'?Math.round(177*unit):mode==='player'?152*unit:shortcuts?110*unit:
     mode==='panel'?Math.min(m.maxH,(quick?452:535)*f):mode==='drop'?124*unit:mode==='hover'?50*unit:mode==='thin'?(docked?5:7):mode==='clock'?(docked?clock.height:m.bar):compact;
   const radius=docked?Math.round(mode==='thin'?5:mode==='clock'?clock.height*.43:Math.min(26*unit,targetH*.41)):34;
@@ -169,8 +173,9 @@ function Island(){
   },[targetW,targetH,sub,compact,gap,docked,radius,p?.motion,top,state?.width,state?.height]);
   if(!state||!p)return null;
   function open(to:Page,ids:string[]=[]){setBatch(ids);void api.call('open',{page:to});}
+  const stick=()=>{clearTimeout(singleClick.current);void api.call('stick',{ids:pics.map(i=>i.id)}).then(()=>images([])).catch(e=>warn(e.message));};
   const links=[['shelf','暂存',Inbox],['history','剪贴板',ClipboardList],['reports','日报',BookOpenCheck],['settings','设置',Settings2]] as const;
-  const bar=<div className="links">{links.map(([key,label,Glyph])=><button key={key} onClick={()=>open(key)}><Glyph/>{label}</button>)}{song&&!song.playing&&<button title="展开播放器" onClick={()=>expand(true)}><Music2/></button>}</div>;
+  const bar=<div className="links">{links.map(([key,label,Glyph])=><button key={key} onClick={()=>open(key)}><Glyph/>{label}</button>)}{state.pins.length>0&&<button title="管理贴图" onClick={()=>open('pins')}><Pin/>{state.pins.length}</button>}{song&&!song.playing&&<button title="展开播放器" onClick={()=>expand(true)}><Music2/></button>}</div>;
   const companion=side==='job'&&job?<Job job={job} mini/>:side==='song'&&song?<Player song={song} mini expand={()=>{expand(true);if(next)dismiss();images([]);}}/>:null;
   const extra=inline&&companion?<span className="inlineActivity">{companion}</span>:null;
   const fontScale=docked&&mode==='clock'?clock.unit:f;
@@ -193,15 +198,20 @@ function Island(){
      mode==='job'&&job?<><Job job={job} extra={extra}/>{shortcuts&&bar}</>:
      (mode==='song'||mode==='player')&&song?<><Player song={song} extra={extra} expanded={expanded} expand={()=>expand(!expanded)}/>{shortcuts&&bar}</>:
      mode==='pics'?<div className="shot">
-       <div className="pile" draggable onDragStart={e=>drag(e,pics.map(i=>i.id))} onClick={()=>open('history',shots)}>
+       <div className="pile" draggable title="拖到桌面或双击贴图 · Shift 强制贴图"
+         onDragStart={e=>drag(e,pics.map(i=>i.id))} onDoubleClick={stick}
+         onClick={()=>{clearTimeout(singleClick.current);singleClick.current=window.setTimeout(()=>open('history',shots),300);}}>
          {pics.slice(0,3).reverse().map(i=><Thumb item={i} key={i.id}/>)}</div>
        <button className="shotText" onClick={()=>open('history',shots)}><strong>{pics.length>1?'已收集 '+pics.length+' 张图片':'已复制图片'}</strong>
          <small>{p.images==='stash'?'已自动暂存':pics.length>1?'连续截图':pics[0]?.detail||'图片文件'}</small></button>
+       <button title="贴到桌面" aria-label="贴到桌面" className="round newPin" onClick={stick}><Pin/></button>
        <button title="加入暂存" className="round" onClick={()=>{void api.call('stash',{ids:pics.map(i=>i.id)}).catch(e=>warn(e.message));images([]);}}><Plus/></button>
        <button title="查看本组" className="round" onClick={()=>open('history',shots)}><ChevronDown/></button></div>:
      mode==='hover'?bar:
-     <button className="idle" aria-label="展开桌面助手" onClick={()=>open('shelf')} onContextMenu={e=>{e.preventDefault();open('settings');}}>{mode==='clock'&&<Clock state={state} seconds={docked?clock.seconds:p.seconds}/>}</button>}
+     <div className={'clockLine'+(pinBadge?' withPins':'')}><button className="idle" aria-label="展开桌面助手" onClick={()=>open('shelf')} onContextMenu={e=>{e.preventDefault();open('settings');}}>{mode==='clock'&&<Clock state={state} seconds={docked?clock.seconds:p.seconds}/>}</button>
+       {pinBadge&&<button className="pinBadge" aria-label="管理贴图" onClick={()=>open('pins')}><Pin/>{state.pins.length}</button>}</div>}
   </div>
+  {dragging&&<div className={'pinZone'+(dragging.over?' hot':'')}><Pin/><span>松开以悬浮贴图<small>Shift 任意位置贴图 · Esc 取消</small></span></div>}
   {(detached||fused)&&<div className="satellite">{companion}</div>}
   </div>;
 }

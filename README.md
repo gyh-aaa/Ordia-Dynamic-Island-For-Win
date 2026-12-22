@@ -8,6 +8,10 @@
 
 ## 中文
 
+> **5.1 新功能 · 桌面贴图**
+>
+> 把截图从灵动岛拖到桌面，边看边工作。拉动四边或四角等比缩放，双击恢复原始尺寸。单张图能裁剪、旋转和取色，选中两张图即可滑动或叠加对比。[查看贴图操作](#桌面贴图)
+
 序屿把文件暂存、剪贴板历史、任务进度和工作日报放在 Windows 屏幕顶部。写报告时，可以找回上午截的图，查看归档进度，再把今天的工作记录一次复制出来。
 
 | 归档进度与音乐控制 | 复制作品名后选择平台 |
@@ -21,6 +25,16 @@
 3. **找回截图**。按 `Alt + V`，点击「开启记录」。继续使用企业微信等应用原有的截图快捷键，只要把截图复制到 Windows 剪贴板，就能在历史里找到它。开启前的内容不会补录。
 4. **汇总日报**。在「日报」手动添加记录，切到「今日」或「本周」即可复制，也可以导出 Excel 或 JSON。重复记录按原样保留。
 
+### 桌面贴图
+
+- 把截图缩略图拖到桌面或岛下方的贴图区域，按住 `Shift` 可在任意窗口上贴图。也可双击缩略图、点击图钉，或在剪贴板历史中右键点「贴到桌面」。在应用的文件接收区松手时按普通文件拖放处理。
+- 鼠标移到贴图的任意边或角，出现双向箭头后按住左键拖动，即可等比缩放。拖动时按 `Esc` 取消本次调整。
+- 也可用滚轮缩放，双击恢复原始尺寸，`Ctrl + 滚轮` 调节不透明度。`Alt + 拖动` 平移放大后的画面，按住空格暂时隐藏当前贴图。右键可选择穿透、无边框、锁定位置或取消置顶。
+- 单张贴图按 `C` 框选后回车裁剪，`R` 旋转，`Ctrl + Z` 撤销。按 `I` 移动放大镜并点击复制颜色。右键可切换 HEX、RGB 和 ARGB。按 `Ctrl + C` 复制画面，`Ctrl + S` 另存 PNG。编辑不修改源文件。
+- 选中两张图片点「双图对比」，在左右、上下、滑动和叠加之间切换。两张图片按相同倍率显示，导出不含操作控件。多张图片点「贴图」会分别打开，可在「贴图」页统一排列。
+- 拖回顶部灵动岛可将当前画面存入暂存。按 `Esc` 取消当前工具或关闭贴图，关闭前请另存需要的修改。清空历史不会关闭贴图。可在设置中开启下次启动恢复，默认关闭。穿透状态不会跨重启保留。
+- 最多同时打开 12 个贴图窗口。单张图片或合成后的对比画布上限为 3600 万像素，单边不超过 16000 像素。
+
 ### 快捷键
 
 | 默认按键 | 操作 |
@@ -29,6 +43,8 @@
 | `Alt + Z` | 打开文件暂存 |
 | `Alt + Q` | 暂存当前剪贴板内容 |
 | `Alt + Shift + S` | 保存剪贴板图片 |
+| `Alt + Shift + H` | 隐藏或显示全部贴图 |
+| `Alt + Shift + U` | 解除所有贴图的鼠标穿透 |
 | `Enter` / `Shift + Enter` / `Ctrl + Enter` | 在快速粘贴中粘贴 / 粘贴纯文本 / 仅复制 |
 
 全局快捷键可在桌面设置中修改。微信和企业微信提醒依赖任务栏闪烁信号，不读取消息正文。
@@ -48,6 +64,10 @@
 
 ## English
 
+> **New in 5.1 · Floating images**
+>
+> Drag a screenshot from the island to the desktop to keep it in view. Drag an edge or corner to resize it, or double-click to restore its original size. Compare two images with a wipe or overlay, or crop, rotate and sample colors from a single image. [See the controls](#floating-images)
+
 Ordia is a Windows desktop utility that keeps files, clipboard history, background tasks and work reports within reach at the top of your screen. The current interface is in Simplified Chinese.
 
 ### Getting started
@@ -57,12 +77,24 @@ Ordia is a Windows desktop utility that keeps files, clipboard history, backgrou
 3. **Find a screenshot.** Press `Alt + V` and select **开启记录** to enable history. Keep using your usual screenshot shortcut, including WeCom. New images copied to the Windows clipboard appear in the history.
 4. **Prepare a report.** Add entries manually under **日报**. Copy the day or week, or export to Excel or JSON. Repeated entries are preserved.
 
+### Floating images
+
+Drag a screenshot to the desktop or the pin target below the island. Hold `Shift` to pin over an application, or use the pin button in the clipboard. Select two images for side-by-side, stacked, wipe or overlay comparison.
+
+Drag any edge or corner to resize the pin proportionally. Press `Esc` during the drag to cancel. Scroll to zoom, double-click for actual size, use `Ctrl + scroll` for opacity and `Alt + drag` to pan. Hold Space to peek underneath. Right-click for click-through, position locking, borderless display and color formats. On a single image use `C` then Enter to crop, `R` to rotate and `Ctrl + Z` to undo. Press `I` and click to pick a pixel. Use `Ctrl + C` to copy, `Ctrl + S` to save as PNG or drag a pin back to the island to stage the result.
+
+Pins survive clearing the clipboard. Session restore is opt-in and resets click-through. Up to 12 windows can be pinned. Each image or comparison canvas is limited to 36 megapixels and 16,000 pixels per side.
+
+### Shortcuts
+
 | Default shortcut | Action |
 | --- | --- |
 | `Alt + V` | Open Quick Paste |
 | `Alt + Z` | Open the file shelf |
 | `Alt + Q` | Stage the current clipboard contents |
 | `Alt + Shift + S` | Save the current clipboard image |
+| `Alt + Shift + H` | Hide or show all pinned windows |
+| `Alt + Shift + U` | Disable click-through on all pins |
 | `Enter` / `Shift + Enter` / `Ctrl + Enter` | Paste / paste plain text / copy only in Quick Paste |
 
 Global shortcuts are configurable. WeChat and WeCom alerts depend on taskbar flashes and do not read message bodies.
@@ -99,7 +131,7 @@ npm run dev
 | --- | --- |
 | `npm test` | 运行测试，未检测到兼容浏览器时跳过浏览器用例 / Run tests. Browser tests skip when no supported browser is detected. |
 | `npm run build` | 编译界面、主进程与原生辅助程序 / Compile the UI, main process and native helper |
-| `npm run pack:desktop` | 生成免安装目录 / Build the unpacked app in `release/v5.0.0/win-unpacked/` |
+| `npm run pack:desktop` | 生成免安装目录 / Build the unpacked app in `release/v5.1.0/win-unpacked/` |
 | `npm run dist` | 生成 Windows 安装包 / Build the NSIS installer in `release/` |
 
 打包产物沿用原程序名「AI 组件测试归档工具」。免安装版需要保留整个目录。

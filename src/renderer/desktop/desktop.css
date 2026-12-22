@@ -93,6 +93,11 @@ footer,.empty>div{justify-content:center;display:flex;gap:.55em;font-size:.9em}
 .filters .active{color:white}
 .optin{font-size:.93em;justify-content:space-between;background:#151f2e;padding:.85em;border-radius:1em}
 .optin button{color:#a3cfff}
+.pinTip{display:flex;flex:none;align-items:center;gap:.78em;padding:.68em .85em;border-radius:1.1em;background:linear-gradient(115deg,#14283d,#15171f);box-shadow:inset 0 0 0 1px #b1d8ff14}
+.pinTip>svg{color:#90caff;transform:rotate(24deg)}
+.pinTip strong{color:#c7e4ff;font-size:.94em}
+.pinTip small{color:#c0c8d4;margin-top:.16em}
+.pinTip button{margin-left:auto;font-size:.83em;color:#c5ceda}
 .hint{text-align:center}
 .veil{position:absolute;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:1em;z-index:4}
 .options,.confirm{background:#242427;border:1px solid #ffffff15;border-radius:1.4em;padding:.8em;max-height:96%;max-width:85%;box-shadow:0 10px 26px #0007;animation:appear .18s ease}
@@ -129,3 +134,26 @@ pre{overflow-wrap:anywhere;white-space:pre-wrap;width:100%;min-width:0;font: .93
 @keyframes digit{from{opacity:0;transform:translateY(-4px)}}
 .reduced,.reduced *,.reduced:before,.reduced:after{transition:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+.clockLine{display:flex;width:100%;height:100%;align-items:center}
+.clockLine.withPins .idle{width:auto;min-width:0;flex:1}
+.withPins .clock{gap:.75em;padding-inline:.6em}
+.pinBadge{color:#afd7ff;font-size:.88em;gap:.2em;margin-right:.75em;padding:.28em .42em;border-radius:1em;background:#162637}
+.pinBadge svg{width:1em;height:1em}
+.newPin,.stickItem{color:#afd7ff}
+.pinZone{position:fixed;left:50%;top:68px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:12px;width:232px;height:58px;border-radius:29px;background:#090a0e;color:#eff6ff;box-shadow:0 4px 18px #0003;font-size:14px;pointer-events:none}
+.pinZone.hot{background:#133455;box-shadow:0 0 0 1px #9ed5ff inset,0 4px 24px #428aec66}
+.pinZone svg{color:#9ed5ff;width:20px;height:20px}
+.pinZone small{font-size:11px;margin-top:2px;color:#acbac9}
+.pinActions,.pinRow,.findPin{display:flex;gap:.45em;align-items:center}
+.pinActions{justify-content:space-between;flex-wrap:wrap}
+.pinActions button{background:#ffffff0d;border-radius:2em;font-size:.86em;padding:.63em .7em}
+.pinActions button:hover{background:#ffffff20}
+.pinList{min-height:0;flex:1;overflow:auto}
+.pinRow{padding:.72em 0;border-bottom:1px solid #ffffff12;gap:.25em}
+.pinRow .round{font-size:.85em}
+.pinRow .on{color:#b1d8ff;background:#1c2836}
+.findPin{justify-content:flex-start;min-width:0;flex:1;text-align:left;border-radius:10px}
+.findPin img{width:4.4em;height:3.2em;object-fit:cover;border-radius:8px}
+.findPin small{margin-top:.3em}
+.panel nav button{white-space:nowrap}
+.panel footer{flex-wrap:wrap}

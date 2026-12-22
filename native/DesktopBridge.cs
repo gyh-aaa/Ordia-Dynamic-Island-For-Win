@@ -153,6 +153,7 @@ sealed partial class DesktopBridge : Form {
     }
     object Call(Request req){
         switch(req.cmd){
+            case "pinDrag":return DragImages(req);
             case "escape":escape.Enabled=req.enabled;return escape.Enabled;
             case "events":return ShellEvents(req.enabled);
             case "activate":return Activate(req.target);

@@ -1,3 +1,4 @@
+import type {PinRecord} from '../../shared/pins';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs/promises';
 import {createWriteStream,mkdirSync,existsSync,constants} from 'node:fs';
@@ -80,6 +81,7 @@ export function expired(items:ShelfItem[],prefs:DesktopPrefs,now=Date.now()){
 export class Library {
   readonly db:DatabaseSync;
   readonly cache:string;
+  readonly pins=new Map<string,PinRecord>();
   prefs={...desktopDefaults};
   shelf:ShelfItem[]=[];
   clips:ShelfItem[]=[];
@@ -96,7 +98,26 @@ export class Library {
       const item=JSON.parse(decode(Buffer.from(entry.data as Uint8Array))) as ShelfItem;
       this[entry.area as Area].push(item);
     }
+    this.db.exec('CREATE TABLE IF NOT EXISTS pin_session(id INTEGER PRIMARY KEY, data BLOB)');
+    const session=this.db.prepare('SELECT data FROM pin_session WHERE id=1').get();
+    if(session&&this.prefs.restorePins){
+      for(const pin of JSON.parse(this.decode(Buffer.from(session.data as Uint8Array))) as PinRecord[])
+        this.pins.set(pin.id,pin);
+    }
     this.sort('clips');this.sort('shelf');this.prune();
+  }
+  savePins(){
+    if(!this.prefs.restorePins||!this.pins.size)this.db.exec('DELETE FROM pin_session');
+    else this.db.prepare('INSERT OR REPLACE INTO pin_session VALUES (1,?)').run(this.encode(JSON.stringify([...this.pins.values()])));
+  }
+  releasePin(id:string){
+    const record=this.pins.get(id);
+    if(!record)return;
+    this.pins.delete(id);
+    for(const file of record.paths){
+      const dir=this.managedDir(file);
+      if(dir&&!this.referenced(dir))void this.discard(dir);
+    }
   }
   savePrefs(){this.db.prepare('INSERT OR REPLACE INTO options VALUES (1,?)').run(JSON.stringify(this.prefs));}
   get(id:string){
@@ -125,12 +146,13 @@ export class Library {
       if(dir&&!this.referenced(dir))void this.discard(dir);
     }
   }
+  owns(file:string){return !!this.managedDir(file);}
   private managedDir(file:string){
     const first=path.relative(this.cache,file).split(path.sep)[0];
     return /^[a-f0-9-]{36}$/.test(first)?path.join(this.cache,first):null;
   }
   private referenced(dir:string){
-    return [...this.clips,...this.shelf].some(row=>row.paths.some(f=>this.managedDir(f)===dir));
+    return [...this.clips,...this.shelf,...this.pins.values()].some(row=>row.paths.some(f=>this.managedDir(f)===dir));
   }
   private async discard(dir:string){
     if(path.dirname(dir)===this.cache && /^[a-f0-9-]{36}$/.test(path.basename(dir)))
