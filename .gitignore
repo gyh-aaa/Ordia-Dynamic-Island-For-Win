@@ -1,0 +1,38 @@
+node_modules/
+dist/
+dist-electron/
+release/
+.local/
+desktop-data/
+native/*.exe
+.vite/
+coverage/
+output/
+.playwright-cli/
+tools/WeComProbe/
+live-*
+assets/app-icon-source.png
+
+# User profiles, clipboard cache, and local workbench state
+DesktopData/
+archive-state.json*
+.archive-staging/
+*.sqlite*
+*.log
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.pfx
+*.key
+*.p12
+
+# Editor and Windows metadata
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
