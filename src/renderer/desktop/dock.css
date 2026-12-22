@@ -1,0 +1,72 @@
+/* The two negative corners are outside the animated content clip. */
+.islandGroup.docked {
+  --ink:#050506;
+  filter:drop-shadow(0 2px 3px #07112127);
+}
+.docked::before,.docked::after {
+  content:"";
+  position:absolute;
+  z-index:1;
+  top:0;
+  width:var(--lip);
+  height:var(--lip);
+  pointer-events:none;
+  background:radial-gradient(circle at var(--origin) 100%, transparent calc(var(--lip) - .55px),var(--ink) var(--lip));
+  transition:height .22s,width .22s;
+}
+.docked::before{right:calc(100% - .25px);--origin:0%}
+.docked::after{left:calc(100% - .25px);--origin:100%}
+.docked>.island {
+  background:var(--ink);
+  border-radius:0 0 var(--bend) var(--bend);
+  box-shadow:inset 0 -1px 0 #ffffff0a;
+  padding:0;
+}
+.docked>.island.panel{box-shadow:inset 0 -1px 0 #ffffff10}
+.docked:has(>.panel),.docked:has(>.choose){filter:drop-shadow(0 9px 13px #0513243b)}
+.docked:has(.fade){opacity:.66}
+.docked .island.fade{opacity:1}
+.docked .idle>.clock{
+  padding:0 .7em .1em;
+  gap:.97em;
+  line-height:1;
+}
+.docked .idle>.clock strong{font-size:1.1em;letter-spacing:-.025em}
+.docked .calendar{color:#d0d0d5;font-size:.9em}
+.docked .idle>.clock svg{height:1.15em;width:1.15em}
+.docked .idle:hover{background:transparent}
+.docked .island.drop .dropZone{border-radius:0 0 var(--bend) var(--bend)}
+.docked .island.hover .links{padding-bottom:.18em}
+.docked.fused>.island{padding-right:var(--slot)}
+.docked.fused>.satellite{
+  display:grid;
+  place-items:center;
+  left:auto;
+  right:0;
+  top:0;
+  width:var(--slot);
+  height:var(--slot);
+  border-radius:0 0 var(--bend) 0;
+  box-shadow:none;
+  background:transparent;
+  animation:appear .22s;
+  opacity:1;
+  border:0;
+}
+.docked.fused>.satellite::before{
+  content:"";
+  position:absolute;
+  top:22%;
+  height:56%;
+  left:0;
+  width:1px;
+  background:#ffffff2b;
+  pointer-events:none;
+}
+.docked.fused .satellite .progressRing{width:70%}
+.docked.fused .satellite .art{width:65%;height:65%}
+.docked.fused .satellite .miniJob,.docked.fused .satellite .album{border-radius:0}
+.docked.fused .satellite .miniJob:hover,.docked.fused .satellite .album:hover{background:#ffffff0d}
+.docked.fused .island>.liveRow{padding-right:.8em}
+.docked.fused .island>.shot{padding-right:.8em}
+.docked .island.thin{box-shadow:none}

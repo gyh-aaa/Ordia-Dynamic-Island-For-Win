@@ -1,0 +1,74 @@
+{
+  "name": "ai-component-archive",
+  "version": "5.0.0",
+  "private": true,
+  "description": "AI 组件测试归档工具",
+  "main": "dist-electron/main/main.js",
+  "scripts": {
+    "dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && npm run electron:compile && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .\"",
+    "electron:compile": "npm run native && tsc -p tsconfig.electron.json",
+    "build": "tsc -p tsconfig.json && vite build && npm run electron:compile",
+    "test": "vitest run",
+    "dist": "npm run build && electron-builder --win nsis",
+    "native": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/build.ps1",
+    "pack:desktop": "npm run build && powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/check-desktop-output.ps1 release/v5.0.0/win-unpacked && electron-builder --win --dir -c.directories.output=release/v5.0.0 -c.electronDist=node_modules/electron/dist -c.win.signAndEditExecutable=false"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "lucide-react": "^0.468.0",
+    "playwright-core": "^1.65.1",
+    "qrcode": "^1.5.4",
+    "yauzl": "^3.2.0",
+    "yazl": "^3.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/yauzl": "^2.10.3",
+    "@types/yazl": "^2.4.5",
+    "@vitejs/plugin-react": "^4.7.0",
+    "concurrently": "^9.2.0",
+    "cross-env": "^7.0.3",
+    "electron": "^36.2.1",
+    "electron-builder": "^26.0.12",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "selfsigned": "^2.4.1",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.0",
+    "wait-on": "^8.0.3"
+  },
+  "build": {
+    "appId": "com.local.aicomponentarchive",
+    "productName": "AI 组件测试归档工具",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "!dist-electron/**/*.test.js",
+      "src/renderer/islandcn/LICENSE.txt",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": "nsis",
+      "icon": "assets/app.ico"
+    },
+    "nsis": {
+      "artifactName": "AI-Component-Archive-${version}-Setup.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "AI 组件测试归档工具"
+    },
+    "extraResources": [
+      "native/DesktopBridge.exe",
+      "assets/app.ico",
+      "node_modules/@fontsource-variable/inter/LICENSE"
+    ]
+  }
+}

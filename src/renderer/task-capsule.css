@@ -1,0 +1,179 @@
+.taskCapsule {
+  --mint-light: #93f2d3;
+  --ice: #9cd5ff;
+  --gold: #ffda92;
+  --coral: #ffad99;
+  --light: #91a9be;
+  --right: var(--light);
+  --accent: var(--light);
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: 182px;
+  height: 38px;
+  max-width: calc(100vw - 374px);
+  overflow: hidden;
+  isolation: isolate;
+  color: #f6fafc;
+  border-radius: 24px;
+  background: linear-gradient(165deg, #2b3e4cf2, #12222ef5 58%, #0e1a24f2);
+  backdrop-filter: saturate(140%) blur(26px);
+  box-shadow: 0 2px 4px #06182445, 0 7px 17px #0a182640, inset 0 -1px 1px #020b1566;
+  transition: border-radius .32s, top .28s, scale .22s, box-shadow .26s;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.taskCapsule.tone-downloads, .taskCapsule.tone-done { --light: var(--mint-light); }
+.taskCapsule.tone-uploads { --light: var(--ice); }
+.taskCapsule.tone-both { --light: var(--mint-light); --right: var(--ice); }
+.taskCapsule.tone-attention { --light: var(--gold); }
+.taskCapsule.tone-failed { --light: var(--coral); }
+.taskCapsule::before, .taskCapsule::after {
+  pointer-events: none;
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.taskCapsule::before {
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 44% 52px at 6% 6px, var(--light), transparent),
+    radial-gradient(ellipse 41% 50px at 96% 39px, var(--right), transparent);
+  opacity: .18;
+}
+.taskCapsule::after {
+  padding: 1px;
+  background: linear-gradient(168deg, #e8fdffab, #cee8fc3d 35%, #bddff10a 57%, #d6f8ff54);
+  mask: linear-gradient(#fff 0 0) content-box exclude, linear-gradient(#fff 0 0);
+}
+.taskCapsule:not(.tone-idle,.tone-done,.tone-failed)::before { animation: islandGlow 3.8s ease-in-out infinite alternate; }
+.taskCapsule.tone-done::before, .taskCapsule.tone-failed::before { animation: islandFlash .95s ease-out; }
+@keyframes islandGlow { from { opacity: .09; } to { opacity: .26; } }
+@keyframes islandFlash { from { opacity: .46; } to { opacity: .18; } }
+.taskCapsule:not(.expanded):hover { scale: 1.012; box-shadow: 0 3px 6px #07162247, 0 8px 21px #0c1d2d66, inset 0 1px 6px #bfefff14; }
+.taskCapsule:not(.expanded):active { scale: .985; }
+.taskCapsule.expanded {
+  border-radius: 28px;
+  background: linear-gradient(155deg, #223541ed, #101d28f2);
+  box-shadow: 0 4px 9px #0515214a, 0 22px 55px #07141e70;
+}
+.taskCapsule button {
+  color: inherit;
+  padding: 0;
+  border: none;
+  border-radius: 13px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+  transition: background .18s, scale .18s;
+}
+.taskCapsule button:hover { background: #f1fcff0f; }
+.taskCapsule button:active { scale: .975; }
+.taskCapsule button:focus-visible { outline: 2px solid #a5efd7; outline-offset: -2px; }
+.capsuleHeader { padding: 0 8px; display: flex; align-items: center; gap: 3px; }
+.capsuleHeader > :first-child { flex: 1; min-width: 0; }
+.capsuleHeader .capsuleTrigger { width: 29px; height: 29px; border-radius: 50%; flex: none; justify-content: center; }
+.capsuleTrigger svg { width: 16px; color: #c2d5e2; transition: rotate .27s ease; }
+.expanded .capsuleTrigger svg { rotate: 180deg; }
+.capsuleHeader .islandIdle, .capsuleHeader .islandNotice, .capsuleHeader .islandHeading {
+  height: calc(100% - 6px);
+  justify-content: center;
+  gap: 10px;
+  border-radius: 21px;
+  padding: 0 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.islandIdle svg, .islandHeading svg { width: 17px; height: 17px; color: #bee9dd; }
+.capsuleHeader .islandHeading { font-size: 15px; padding-left: 12px; }
+.islandHeading small, .islandNotice small { margin-left: auto; font-size: 12px; color: #c7dbe7; font-weight: 500; }
+.islandNotice small { color: var(--light); }
+.islandMark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: #142935;
+  border-radius: 50%;
+  background: var(--light);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--light) 26%, transparent);
+  animation: islandPop .37s ease-out;
+}
+.islandMark svg { width: 17px; height: 17px; stroke-width: 2.3; }
+.tone-done .islandMark path { stroke-dasharray: 1; animation: islandCheck .35s .06s both; }
+@keyframes islandCheck { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes islandPop { from { scale: .6; } 65% { scale: 1.12; } }
+.islandLive { display: flex; height: 100%; align-items: center; }
+.islandLive .liveTask { flex: 1; height: 40px; gap: 8px; padding: 0 5px 0 0; border-radius: 20px; text-align: left; }
+.islandLive .liveTask + .liveTask { margin-left: 7px; padding-left: 10px; position: relative; }
+.islandLive .liveTask + .liveTask::before {
+  content: ""; position: absolute; left: 0; height: 32px; width: 1px;
+  background: linear-gradient(transparent, #b5d8ed61, transparent);
+}
+.downloadLive { --accent: var(--mint-light); }
+.uploadLive { --accent: var(--ice); }
+.islandCopy { display: grid; gap: 1px; flex: 1; min-width: 0; text-align: left; line-height: 1.32; }
+.islandCopy strong, .islandCopy small, .islandNotice strong {
+  font-size: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  animation: islandSlide .22s ease-out;
+}
+@keyframes islandSlide { from { opacity: 0; translate: 0 4px; } }
+.islandCopy small { color: var(--accent); font-size: 11px; }
+.islandCopy small svg { height: 12px; width: 12px; margin-right: 4px; vertical-align: -2px; }
+.taskCapsule b { color: var(--accent); font-size: 13px; font-weight: 650; }
+.islandMedallion { display: grid; flex: none; place-items: center; width: 38px; height: 38px; position: relative; }
+.islandMedallion > svg {
+  position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 2.3;
+  color: var(--accent); rotate: -90deg; filter: drop-shadow(0 0 3px color-mix(in srgb,var(--accent) 27%, transparent));
+}
+.islandMedallion circle { transition: stroke-dashoffset .36s ease-out; }
+.islandMedallion > .rotating { animation: islandRotate 1.55s linear infinite; }
+@keyframes islandRotate { from { rotate: -90deg; } to { rotate: 270deg; } }
+.islandThumb {
+  display: grid; place-items: center; width: 39px; height: 39px; flex: none;
+  border-radius: 11px; background: #deebf5; color: #415b67; overflow: hidden;
+}
+.islandMedallion .islandThumb { width: 27px; height: 27px; border-radius: 50%; }
+.islandMedallion .islandThumb svg { width: 16px; }
+.islandThumb img { width: 100%; height: 100%; object-fit: cover; }
+.islandLive .attentionBadge { color: var(--gold); gap: 3px; margin-left: 4px; padding: 5px; font-size: 12px; background: #ffd29317; }
+.attentionBadge svg { width: 15px; height: 15px; }
+.capsulePanel { padding: 0 15px 14px; width: min(432px, calc(100vw - 374px)); }
+.taskCapsule:not(.expanded) .capsulePanel { opacity: 0; translate: 0 -6px; transition: opacity .12s, translate .12s; }
+.expanded .capsulePanel { animation: islandSlide .22s .06s both; }
+.islandSteps { display: flex; gap: 4px; margin-top: 3px; }
+.islandSteps i { flex: 1; height: 3px; border-radius: 2px; background: #e8fcff22; }
+.islandSteps .lit { background: var(--accent); }
+.islandList { max-height: min(414px, calc(100dvh - 160px)); overflow: auto; scrollbar-width: thin; scrollbar-color: #7491a7 transparent; }
+.islandList section { padding: 8px 0; border-top: 1px solid #daefff21; }
+.islandGroupTitle { display: flex; align-items: center; gap: 3px; font-size: 11px; color: #bacfdd; }
+.islandGroupTitle button { padding: 5px; border-radius: 7px; }
+.islandGroupTitle button:first-child { color: var(--accent); margin-right: auto; gap: 6px; font-weight: 650; font-size: 13px; }
+.islandGroupTitle svg, .capsulePanel footer svg { width: 16px; height: 16px; }
+.islandGroupTitle .attentionCount, .kind-attention b { color: var(--gold); }
+.islandGroupTitle .failureCount { color: var(--coral); }
+.islandList p { color: #afc2d0; padding: 5px 6px; font-size: 12px; }
+.islandList .islandRow { width: 100%; padding: 7px 6px; gap: 11px; }
+.islandRow .islandCopy { gap: 3px; }
+.islandRow small { font-size: 12px; color: #bdd0dc; }
+.islandRow > svg { color: var(--accent); width: 16px; height: 16px; }
+.islandTrack { height: 3px; border-radius: 2px; overflow: hidden; margin-top: 3px; background: #e8fcff22; }
+.islandTrack span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .32s; }
+.islandTrack .moving { width: 44%; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: progress 1.7s linear infinite; }
+.capsulePanel footer { display: flex; gap: 10px; border-top: 1px solid #daefff21; padding-top: 12px; }
+.capsulePanel footer button { justify-content: center; height: 36px; gap: 6px; font-size: 13px; flex: 1; border-radius: 11px; background: #dfedfa12; }
+.capsulePanel footer button:last-child { background: #d6f6ee; color: #153934; font-weight: 650; }
+.capsulePanel footer button:hover { background: #dfedfa26; }
+.capsulePanel footer button:last-child:hover { background: #edfff9; }
+@media (prefers-reduced-motion: reduce) {
+  .taskCapsule::before, .taskCapsule .moving, .islandMedallion > .rotating { animation: none; }
+}

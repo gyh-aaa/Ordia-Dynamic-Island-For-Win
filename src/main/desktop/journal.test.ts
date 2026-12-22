@@ -1,0 +1,77 @@
+import {afterEach, beforeEach, expect, it} from 'vitest';
+import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {Library} from './library';
+import {Journal,workbook} from './journal';
+import {dateKey,week,renderReport,during} from '../../shared/activities';
+import {desktopDefaults,DeskEvent} from '../../shared/desktop';
+import {Activities,muted} from './activity';
+import type {Bridge} from './bridge';
+import type {Snapshot} from '../../shared/types';
+let path:string,db:Journal;
+const start=()=>new Journal(path,s=>Buffer.from(s),b=>b.toString());
+const day='2026-12-22';
+const sample={title:'灵感光影',day,brand:0};
+beforeEach(()=>{path=mkdtempSync(join(tmpdir(),'daily-'));db=start();});
+afterEach(()=>{db.db.close();rmSync(path,{recursive:true,force:true});});
+it('matches full names and reuses the offline catalog only for the same workbench',()=>{
+  db.catalog('A',[sample,{title:' Rain '}]);
+  expect(db.match('  灵感光影\r\n')?.title).toBe(sample.title);
+  expect(db.match('rain')).toBeTruthy();
+  for(const bad of ['灵感','灵感光影-小米小部件','灵感光影\nHello','今天灵感光影',''])expect(db.match(bad)).toBeUndefined();
+  db.db.close();db=start();db.catalog('A');expect(db.match('Rain')).toBeTruthy();
+  db.catalog('B');expect(db.match('Rain')).toBeUndefined();
+  db.catalog('A',[]);expect(db.match('Rain')).toBeUndefined();
+});
+it('retains duplicates and order across restarts, edits, week and year boundaries',()=>{
+  const x=db.put(sample),y=db.put(sample),z=db.put({...sample,brand:2});
+  db.put({...sample,day:'2026-12-27'});db.put({...sample,day:'2026-12-28'});
+  db.reorder(day,[z.id,x.id,y.id]);db.db.close();db=start();
+  expect(renderReport(db.rows(day,day),'plain')).toBe('灵感光影-荣耀小组件\n灵感光影-小米小部件\n灵感光影-小米小部件');
+  expect(db.rows(...week(day))).toHaveLength(4);
+  expect(week('2027-01-01')).toEqual(['2026-12-28','2027-01-03']);
+  db.put({...y,brand:3});db.remove(z.id);
+  expect(renderReport(db.rows(day,day),'number')).toContain('2. 灵感光影-华为百变卡片');
+  db.clear(day);expect(db.rows(...week(day))).toHaveLength(1);
+  expect(()=>db.put({...sample,day:'2026-02-29'})).toThrow();
+  expect(()=>db.put({...sample,brand:4})).toThrow();
+});
+it('exports Excel and allows unlabelled manual entries and reminders once per day',async()=>{
+  db.put({...sample,title:'A&B <Test>',brand:-1});
+  expect(renderReport(db.rows(day,day),'date')).toContain('周二\nA&B <Test>');
+  expect(db.remindOnce(day)).toBe(true);expect(db.remindOnce(day)).toBe(false);
+  const file=join(path,'test.xlsx');await workbook(file,db.rows('0001-01-01','9999-12-31'));
+  expect(readFileSync(file).subarray(0,2).toString()).toBe('PK');
+});
+it('honours cross-midnight quiet hours, messenger switches and office hours',()=>{
+  expect(during('23:00','22:00','06:00')).toBe(true);
+  expect(during('06:00','22:00','06:00')).toBe(false);
+  const p={...desktopDefaults,workOnly:true};
+  const date=new Date(day+'T14:30:00');
+  expect(dateKey(date)).toBe(day);
+  expect(muted(p,'企业微信',date)).toBe(false);expect(muted(p,'微信',date)).toBe(true);
+  expect(muted({...p,muteUntil:+date+500},'企业微信',date)).toBe(true);
+});
+it('keeps pre-preview preferences, history and shelf when adding the report database',()=>{
+  const open=()=>new Library(path,s=>Buffer.from(s),b=>b.toString());
+  const old=open();
+  const item={id:'original',text:'copy',kind:'text' as const,name:'original',size:4,source:'test',paths:[],time:Date.now()};
+  old.put('clips',item);old.put('shelf',{...item,id:'other'});
+  old.db.prepare('INSERT INTO options VALUES(1,?)').run(JSON.stringify({record:true,scale:92}));
+  old.db.close();
+  const upgraded=open();db.put(sample);
+  expect(upgraded.prefs).toMatchObject({record:true,scale:92,reports:true});
+  expect(upgraded.clips).toEqual([item]);expect(upgraded.shelf[0].id).toBe('other');
+  upgraded.remove(upgraded.clips);upgraded.db.close();
+  expect(db.rows(day,day)).toHaveLength(1);
+});
+it('emits a single completion per transition and no historical replay',()=>{
+  const events:DeskEvent[]=[];
+  const a=new Activities({...desktopDefaults},db,{} as Bridge,e=>events.push(e),()=>true,()=>{});
+  const job={key:'1',status:'done',group:{...sample,items:[],components:[]},total:100,received:50,progress:.36};
+  const s={jobs:[job],uploads:[],listing:null,settings:{serviceUrl:'A'},archives:[]} as unknown as Snapshot&{listing:null};
+  a.update(s);job.status='running';a.update(s);job.status='done';a.update(s);a.update(s);
+  expect(events.filter(e=>e.type==='notice')).toHaveLength(1);
+  expect(events.find(e=>e.type==='job'&&e.job)).toMatchObject({job:{progress:.5}});
+});
