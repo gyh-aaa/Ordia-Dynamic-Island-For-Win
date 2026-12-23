@@ -144,8 +144,7 @@ async function existingValid(job: Job): Promise<boolean> {
   } catch { return false; }
 }
 async function latestGroup(settings: Settings, group: Group): Promise<Group> {
-  const current = await getListing(settings);
-  if (db.data.settings.serviceUrl === settings.serviceUrl) { listing = current; listError = ''; emit(true); }
+  const current = await readWorkbench(settings,false);
   const choices = current.groups.filter(g => workKey(g) === workKey(group));
   const match = choices.find(g => groupKey(g) === groupKey(group)) ?? choices[0];
   if (!match) throw new Error('工作台已无此作品的对应平台');
@@ -365,18 +364,45 @@ function uploadByKey(value: unknown) {
   if (!upload) throw new Error('未找到华为上传任务');
   return upload;
 }
-async function refreshList() {
-  const settings = { ...db.data.settings };
-  await reconcileArchives();
-  let nextListing: Listing | null = null;
-  let nextError = '';
-  try { nextListing = await getListing(settings); }
-  catch (e) { nextError = `无法连接工作台：${friendlyError(e)} 本地查找仍可使用。`; }
-  if (settings.serviceUrl === db.data.settings.serviceUrl && settings.pinnedFingerprint === db.data.settings.pinnedFingerprint) {
-    if (nextListing) listing = nextListing;
-    listError = nextError;
-    emit(true);
+// Share in-flight requests so a delayed background response cannot overwrite a refresh.
+let syncRequest:{key:string;foreground:boolean;promise:Promise<Listing>}|undefined;
+let lastCheck=0;
+function readWorkbench(settings:Settings,background:boolean){
+  const key=JSON.stringify([settings.serviceUrl,settings.pinnedFingerprint]);
+  if(syncRequest?.key===key){
+    if(!background)syncRequest.foreground=true;
+    return syncRequest.promise;
   }
+  const request={key,foreground:!background,promise:getListing(settings,AbortSignal.timeout(background?30000:60000))};
+  const valid=()=>!quitting&&syncRequest===request&&settings.serviceUrl===db.data.settings.serviceUrl
+    &&settings.pinnedFingerprint===db.data.settings.pinnedFingerprint;
+  syncRequest=request;
+  request.promise=request.promise.then(next=>{
+    if(valid()){
+      const changed=desktop?.feedbackUpdate(settings.serviceUrl,next);
+      // Avoid reloading all workbench artwork on idle checks.
+      if(changed||request.foreground||!listing||listError){
+        listing=next;listError='';emit(true);
+      }
+    }
+    return next;
+  },error=>{
+    if(valid()){
+      desktop?.feedbackUpdate(settings.serviceUrl);
+      if(request.foreground){
+        listError=`无法连接工作台：${friendlyError(error)} 本地查找仍可使用。`;
+        emit(true);
+      }
+    }
+    throw error;
+  }).finally(()=>{
+    if(syncRequest===request){syncRequest=undefined;lastCheck=Date.now();}
+  });
+  return request.promise;
+}
+async function refreshList() {
+  await reconcileArchives();
+  await readWorkbench({...db.data.settings},false).catch(()=>{});
   return { listing, listError };
 }
 function requireString(v: unknown, label: string, max = 2048): string {
@@ -661,7 +687,7 @@ async function createWindow() {
   window.on('focus', () => { void reconcileArchives().catch(console.warn); });
   if (process.env.VITE_DEV_SERVER_URL) await window.loadURL(process.env.VITE_DEV_SERVER_URL);
   else await window.loadFile(path.join(__dirname, '../../dist/index.html'));
-  desktop=new Desktop(window,home,isolated);
+  desktop=new Desktop(window,home,isolated,async()=>{await readWorkbench({...db.data.settings},false);});
   window.on('close',event=>{
     if(!quitting&&desktop?.trayClose){event.preventDefault();window?.hide();}
     else if(!quitting){event.preventDefault();app.quit();}
@@ -677,6 +703,11 @@ app.whenReady().then(async () => {
   await db.save(); registerIpc(); await createWindow();
   if (db.data.settings.archiveRoot || db.data.settings.searchRoots.length) void index.rebuild(() => emit()).then(() => emit(true));
   setInterval(() => { if (!quitting) void reconcileArchives().catch(console.warn); }, 4000).unref();
+  setInterval(()=>{
+    const interval=desktop?.feedbackInterval;
+    if(!interval||quitting||syncRequest||!lastCheck||Date.now()-lastCheck<interval)return;
+    void readWorkbench({...db.data.settings},true).catch(()=>{});
+  },2000).unref();
   if(!isolated){void refreshList(); pump();}
 }).catch(err=>{
   console.error(err);

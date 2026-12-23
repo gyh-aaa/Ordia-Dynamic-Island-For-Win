@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Library} from './library';
 import {Journal,workbook} from './journal';
-import {dateKey,week,renderReport,during} from '../../shared/activities';
+import {dateKey,week,renderReport,during,labels,normalize} from '../../shared/activities';
 import {desktopDefaults,DeskEvent} from '../../shared/desktop';
 import {Activities,muted} from './activity';
 import type {Bridge} from './bridge';
@@ -35,7 +35,16 @@ it('retains duplicates and order across restarts, edits, week and year boundarie
   expect(renderReport(db.rows(day,day),'number')).toContain('2. 灵感光影-华为百变卡片');
   db.clear(day);expect(db.rows(...week(day))).toHaveLength(1);
   expect(()=>db.put({...sample,day:'2026-02-29'})).toThrow();
-  expect(()=>db.put({...sample,brand:4})).toThrow();
+  expect(()=>db.put({...sample,brand:labels.length})).toThrow();
+});
+it('keeps the original platform indices and includes vivo in daily and weekly reports',()=>{
+  expect(labels.slice(0,4)).toEqual(['小米小部件','OPPO小组件','荣耀小组件','华为百变卡片']);
+  db.put({...sample,brand:4});
+  db.db.close();db=start();
+  const text='灵感光影-vivo小组件';
+  expect(renderReport(db.rows(day,day),'plain')).toBe(text);
+  expect(renderReport(db.rows(...week(day)),'plain')).toBe(text);
+  expect(normalize(text)).toBe('');
 });
 it('exports Excel and allows unlabelled manual entries and reminders once per day',async()=>{
   db.put({...sample,title:'A&B <Test>',brand:-1});

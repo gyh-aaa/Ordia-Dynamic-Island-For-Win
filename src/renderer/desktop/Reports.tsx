@@ -1,10 +1,9 @@
 import {useEffect,useRef,useState} from 'react';
 import {BookOpenCheck,ChevronLeft,ChevronRight,Copy,GripVertical,Plus,MoreHorizontal,Pencil,Trash2,X,Check} from 'lucide-react';
-import {advance,caption,dateKey,Entry,labels,line,week} from '../../shared/activities';
+import {advance,caption,dateKey,Entry,labels,line,reportPlatforms,week} from '../../shared/activities';
 import type {DeskState} from '../../shared/desktop';
 
-const colors=['#ff9748','#55da9f','#9390ff','#ff6369','#90ccff'];
-export const dot=(i:number)=><i className="brandDot" style={{background:colors[i]||colors[4]}}/>;
+export const dot=(i:number)=><i className="brandDot" style={{background:reportPlatforms[i]?.color||'#90ccff'}}/>;
 export function Brands({choose,value}:{choose:(brand:number)=>void;value?:number}){
   return <div className="brandGrid">{labels.map((label,i)=><button key={label} className={value===i?'active':''} onClick={()=>choose(i)}>{dot(i)}{label}</button>)}</div>;
 }
@@ -70,7 +69,7 @@ export function Reports({state,warn}:Props){
     </div>
     {tab===2&&<div className="dateRange"><input aria-label="起始日期" type="date" value={start} onChange={e=>{const d=e.target.value;if(start===end)to(d);from(d);}}/>至<input aria-label="结束日期" type="date" value={end} onChange={e=>to(e.target.value)}/></div>}
     <div className="scroll journal">
-      {tab!==0&&rows.length>0&&<div className="totals">{counts.map((n,i)=><span title={labels[i]} key={i}>{dot(i)}{['小米','OPPO','荣耀','华为'][i]} <b>{n}</b></span>)}</div>}
+      {tab!==0&&rows.length>0&&<div className="totals">{counts.map((n,i)=><span title={labels[i]} key={i}>{dot(i)}{reportPlatforms[i].short} <b>{n}</b></span>)}</div>}
       {rows.map((r,i)=><div key={r.id}>
         {a!==b&&r.day!==rows[i-1]?.day&&<small className="groupDate">{caption(r.day)} · {rows.filter(x=>x.day===r.day).length} 项</small>}
         <div className="reportRow" draggable={a===b&&!multi} onDragStart={e=>{drag.current=r.id;e.dataTransfer.setData('application/x-journal',r.id);e.dataTransfer.effectAllowed='move';}} onDragEnd={()=>drag.current=''}

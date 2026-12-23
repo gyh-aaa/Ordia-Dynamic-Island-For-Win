@@ -4,6 +4,7 @@
 .brandGrid{display:grid;grid-template-columns:1fr 1fr;gap:.48em}
 .brandGrid button{border-radius:1em;justify-content:flex-start;background:#202023;height:2.8em;gap:.62em;padding:0 1em;font-size:.96em;white-space:nowrap}
 .brandGrid button:hover{background:#323238}
+.brandGrid button:last-child:nth-child(odd){grid-column:1/-1;justify-content:center}
 .brandGrid button.active{background:#273c57;box-shadow:inset 0 0 0 1px #a0caff88}
 .chooseWork{height:100%;padding:1.04em 1.2em;animation:appear .18s}
 .chooseWork header{padding:0 .15em;margin-bottom:.82em;gap:.75em}
@@ -25,6 +26,8 @@ button.primary:hover{background:#b6d9ff}
 .rTitle:hover{background:transparent;color:#b7dcff}
 .totals{justify-content:space-evenly;background:#151518;border-radius:1em;min-height:3.2em;color:#bfc0c9;font-size:.86em;margin-bottom:.65em}
 .totals b{color:white;font-variant-numeric:tabular-nums}
+.totals{flex-wrap:wrap;padding:.5em}
+.totals span{white-space:nowrap;gap:.35em}
 .groupDate{padding:.75em .45em .32em;color:#97c9ff}
 .journal .empty{height:100%;min-height:9em}
 .dates small{font-variant-numeric:tabular-nums;white-space:nowrap}

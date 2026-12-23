@@ -13,7 +13,7 @@ import { ProgressTrack, WorkCard, WorkPagination, WorkVisual } from './Workbench
 import './style.css';
 
 type State = Snapshot & { listing: Listing | null; listError: string };
-declare global { interface Window { archiveApi: { locate:(fn:(t:TaskTarget&{retry:boolean;login:boolean})=>void)=>()=>void; call: (method: string, arg?: unknown) => Promise<any>; onState: (cb: (s: State) => void) => () => void } } }
+declare global { interface Window { archiveApi: { locate:(fn:(t:(TaskTarget&{retry:boolean;login:boolean})|{tab:'work';taskId:string;platform:Platform;title:string})=>void)=>()=>void; call: (method: string, arg?: unknown) => Promise<any>; onState: (cb: (s: State) => void) => () => void } } }
 export type Action = (method: string, arg?: unknown, success?: string) => Promise<any>;
 
 const navigation = [
@@ -81,6 +81,7 @@ function App() {
   }, [jump]);
   const [uploadDrafts, setUploadDrafts] = useState<Record<string, UploadDraft>>({});
   const [query, setQuery] = useState('');
+  const [reviewTarget, setReviewTarget] = useState('');
   const [producer, setProducer] = useState('');
   const [platform, setPlatform] = useState('');
   const [status, setStatus] = useState<'pending' | 'all'>('pending');
@@ -97,6 +98,7 @@ function App() {
     window.archiveApi.call('snapshot').then(setState).catch(e => setNotice({ kind: 'error', text: e.message }));
     return unsub;
   }, []);
+  useEffect(()=>{setReviewTarget('');},[state?.settings.serviceUrl]);
   const listError = state?.listError;
   useEffect(() => {
     if (listError) setNotice({ kind: 'error', text: listError });
@@ -136,6 +138,7 @@ function App() {
   const filtered = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
     return groups.filter(g => {
+      if (reviewTarget) return workKey(g) === reviewTarget;
       if (status === 'pending' && g.pendingCount <= 0) return false;
       if (producer && (g.producer || g.owner) !== producer) return false;
       if (platform && g.platform !== platform) return false;
@@ -143,7 +146,7 @@ function App() {
       const text = [g.title, g.producer, g.owner, ...g.components.map((c: any) => c?.name || c?.title || '')].join(' ').toLocaleLowerCase();
       return text.includes(term);
     });
-  }, [groups, status, producer, platform, query]);
+  }, [groups, status, producer, platform, query, reviewTarget]);
   const hasWorks = filtered.length > 0;
   const workGrid = useGridPage(filtered, page === 'work', mainRef, 'work');
   const selectWorkPage = workGrid.pagination.onPage;
@@ -178,6 +181,11 @@ function App() {
     showTasks(target.tab);
   }
   useEffect(()=>window.archiveApi.locate(target=>{
+    if(target.tab==='work'){
+      setReviewTarget(workKey(target));setStatus('all');setQuery(target.title);
+      setPlatform(target.platform);setProducer('');selectWorkPage(1);setPage('work');
+      mainRef.current?.scrollTo(0,0);return;
+    }
     locateTask(target);
     if(target.login)void action('retryHuaweiUpload',target.key);
     if(target.retry)void action('retry',target.key);
@@ -302,7 +310,8 @@ function App() {
         </div>}
         {page === 'work' && <section className="workbench" aria-labelledby="work-title">
           <header className="pageHeader">
-            <h1 id="work-title">工作台作品</h1>
+            <h1 id="work-title">{reviewTarget?'反馈复测':'工作台作品'}</h1>
+            {reviewTarget&&<button className="glassButton" onClick={()=>{setReviewTarget('');setQuery('');setPlatform('');selectWorkPage(1);}}>返回全部作品</button>}
             <div className="headerActions">
               <button className="primary" onClick={syncAll} disabled={!pendingCount || !state.settings.archiveRoot || syncing}>
                 <Icon name="tasks" />同步待测
@@ -314,21 +323,21 @@ function App() {
           </header>
           <div className="toolbar" role="search">
             <label className="searchField"><Icon name="search" />
-              <input aria-label="搜索作品或组件" value={query} onChange={e => { setQuery(e.target.value); selectWorkPage(1); }} placeholder="搜索作品或组件" />
+              <input aria-label="搜索作品或组件" value={query} onChange={e => { setReviewTarget(''); setQuery(e.target.value); selectWorkPage(1); }} placeholder="搜索作品或组件" />
             </label>
             <label className="filterSelect">
-              <select aria-label="制作人" value={producer} onChange={e => { setProducer(e.target.value); selectWorkPage(1); }}>
+              <select aria-label="制作人" value={producer} onChange={e => { setReviewTarget(''); setProducer(e.target.value); selectWorkPage(1); }}>
                 <option value="">制作人</option>{producers.map(p => <option key={p}>{p}</option>)}
               </select><Icon name="chevron" />
             </label>
             <label className="filterSelect">
-              <select aria-label="平台" value={platform} onChange={e => { setPlatform(e.target.value); selectWorkPage(1); }}>
+              <select aria-label="平台" value={platform} onChange={e => { setReviewTarget(''); setPlatform(e.target.value); selectWorkPage(1); }}>
                 <option value="">平台</option>{Object.entries(platformName).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
               </select><Icon name="chevron" />
             </label>
             <div className="segmented" aria-label="作品状态">
-              <button aria-pressed={status === 'pending'} onClick={() => { setStatus('pending'); selectWorkPage(1); }}>待测</button>
-              <button aria-pressed={status === 'all'} onClick={() => { setStatus('all'); selectWorkPage(1); }}>全部</button>
+              <button aria-pressed={status === 'pending'} onClick={() => { setReviewTarget(''); setStatus('pending'); selectWorkPage(1); }}>待测</button>
+              <button aria-pressed={status === 'all'} onClick={() => { setReviewTarget(''); setStatus('all'); selectWorkPage(1); }}>全部</button>
             </div>
           </div>
           {hasWorks ? <>

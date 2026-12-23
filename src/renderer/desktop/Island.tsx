@@ -7,8 +7,9 @@ import {Panel,Thumb,drag} from './Panel';
 import '@fontsource-variable/inter';
 import './desktop.css';
 import './live.css';
+import './reviews.css';
 import './dock.css';
-import {BookOpenCheck,Music2,Pin} from 'lucide-react';
+import {BookOpenCheck,Music2,Pin,ClipboardCheck} from 'lucide-react';
 import type {Notice,Song,Activity} from '../../shared/activities';
 import {Alert,insertNotice,Job,Player,noticeWidths,compactHeight} from './Live';
 
@@ -49,10 +50,17 @@ function Island(){
   const [queue,updateQueue]=useState<Notice[]>([]),[job,setJob]=useState<Activity>(),[song,setSong]=useState<Song>();
   const [expanded,expand]=useState(false);
   const next=queue[0];
+  const reviewing=useRef(false);
+  reviewing.current=page==='reviews';
   useEffect(()=>{
     if(!state)return;
     updateQueue(q=>q.filter(n=>n.kind==='chat'?(n.app==='微信'?state.prefs.wechat:state.prefs.wecom)&&state.prefs.muteUntil<Date.now():n.kind!=='result'||state.prefs.tasks));
   },[state?.prefs.wechat,state?.prefs.wecom,state?.prefs.tasks,state?.prefs.muteUntil]);
+  useEffect(()=>{
+    if(!state)return;
+    updateQueue(q=>q.filter(n=>n.kind!=='review'||n.demo||
+      (state.reviews.unread&&state.prefs.feedbackAlerts&&state.prefs.muteUntil<=Date.now()&&page!=='reviews')));
+  },[state?.reviews.unread,state?.prefs.feedbackAlerts,state?.prefs.muteUntil,page]);
   const dismiss=()=>updateQueue(items=>items.filter(n=>n!==next));
   const offset=useRef(new AnimatedValue(0,.1));
   const island=useRef<HTMLDivElement>(null),height=useRef(new AnimatedValue(38,.1)),width=useRef(new AnimatedValue(160,.1));
@@ -64,7 +72,7 @@ function Island(){
     const events=api.event(e=>{
       if(e.type==='pinDrag'){dragState(e.active?{over:e.over}:undefined);if(e.active){images([]);clearTimeout(singleClick.current);}}
       if(e.type==='scene')sync(s=>s?{...s,scene:e.scene}:s);
-      if(e.type==='notice'){updateQueue(list=>insertNotice(list,e.notice));expand(false);}
+      if(e.type==='notice'&&!(e.notice.kind==='review'&&reviewing.current)){updateQueue(list=>insertNotice(list,e.notice));expand(false);}
       if(e.type==='song'){setSong(e.song);if(!e.song)expand(false);}
       if(e.type==='dismiss')updateQueue(q=>q[0]?.kind==='choose'?q.slice(1):q);
       if(e.type==='job')setJob(e.job);
@@ -126,7 +134,7 @@ function Island(){
 
   useEffect(()=>{
     if(mode!=='notice'||entry)return;
-    const t=setTimeout(dismiss,next.kind==='choose'?(p?.promptSeconds||6)*1000:next.kind==='saved'?2300:next.kind==='result'?6200:4200);
+    const t=setTimeout(dismiss,next.kind==='choose'?(p?.promptSeconds||6)*1000:next.kind==='saved'?2300:next.kind==='result'?6200:next.kind==='review'?5500:4200);
     return ()=>clearTimeout(t);
   },[next,mode,entry,p?.promptSeconds]);
   useEffect(()=>{
@@ -138,11 +146,12 @@ function Island(){
   const w=mode==='notice'?noticeWidth:mode==='player'?340:shortcuts?(state?.pins.length?436:364):mode==='job'?294:mode==='song'?248:
     mode==='drop'?365:mode==='toast'?Math.min(410,Math.max(210,toast.length*15+60)):
     mode==='pics'?378:mode==='hover'?(state?.pins.length?428:song?384:345):mode==='thin'?92:0;
+  const unread=!!state?.reviews.unread;
   const slot=fused?compact:0;
   const contentW=mode==='panel'?m.panel:w?Math.round(w*unit):docked?clock.width:m.pill+(p?.seconds?22*f:0)+(p?.twelve?14*f:0);
   const pinBadge=mode==='clock'&&!!state?.pins.length&&!dragging;
-  const targetW=Math.min(window.innerWidth-(docked?36:20)-sub,contentW+slot+(pinBadge?Math.round(44*unit):0));
-  const targetH=mode==='notice'&&next.kind==='choose'?Math.round(177*unit):mode==='player'?152*unit:shortcuts?110*unit:
+  const targetW=Math.min(window.innerWidth-(docked?36:20)-sub,contentW+slot+(unread&&mode==='clock'?14*unit:0)+(unread&&(mode==='hover'||shortcuts)?62*unit:0)+(pinBadge?Math.round(44*unit):0));
+  const targetH=mode==='notice'&&next.kind==='choose'?Math.round(221*unit):mode==='player'?152*unit:shortcuts?110*unit:
     mode==='panel'?Math.min(m.maxH,(quick?452:535)*f):mode==='drop'?124*unit:mode==='hover'?50*unit:mode==='thin'?(docked?5:7):mode==='clock'?(docked?clock.height:m.bar):compact;
   const radius=docked?Math.round(mode==='thin'?5:mode==='clock'?clock.height*.43:Math.min(26*unit,targetH*.41)):34;
   useLayoutEffect(()=>{
@@ -175,7 +184,7 @@ function Island(){
   function open(to:Page,ids:string[]=[]){setBatch(ids);void api.call('open',{page:to});}
   const stick=()=>{clearTimeout(singleClick.current);void api.call('stick',{ids:pics.map(i=>i.id)}).then(()=>images([])).catch(e=>warn(e.message));};
   const links=[['shelf','暂存',Inbox],['history','剪贴板',ClipboardList],['reports','日报',BookOpenCheck],['settings','设置',Settings2]] as const;
-  const bar=<div className="links">{links.map(([key,label,Glyph])=><button key={key} onClick={()=>open(key)}><Glyph/>{label}</button>)}{state.pins.length>0&&<button title="管理贴图" onClick={()=>open('pins')}><Pin/>{state.pins.length}</button>}{song&&!song.playing&&<button title="展开播放器" onClick={()=>expand(true)}><Music2/></button>}</div>;
+  const bar=<div className="links">{links.map(([key,label,Glyph])=><button key={key} onClick={()=>open(key)}><Glyph/>{label}</button>)}{unread&&<button title="反馈复测" onClick={()=>open('reviews')}><ClipboardCheck/>复测</button>}{state.pins.length>0&&<button title="管理贴图" onClick={()=>open('pins')}><Pin/>{state.pins.length}</button>}{song&&!song.playing&&<button title="展开播放器" onClick={()=>expand(true)}><Music2/></button>}</div>;
   const companion=side==='job'&&job?<Job job={job} mini/>:side==='song'&&song?<Player song={song} mini expand={()=>{expand(true);if(next)dismiss();images([]);}}/>:null;
   const extra=inline&&companion?<span className="inlineActivity">{companion}</span>:null;
   const fontScale=docked&&mode==='clock'?clock.unit:f;
@@ -209,6 +218,7 @@ function Island(){
        <button title="查看本组" className="round" onClick={()=>open('history',shots)}><ChevronDown/></button></div>:
      mode==='hover'?bar:
      <div className={'clockLine'+(pinBadge?' withPins':'')}><button className="idle" aria-label="展开桌面助手" onClick={()=>open('shelf')} onContextMenu={e=>{e.preventDefault();open('settings');}}>{mode==='clock'&&<Clock state={state} seconds={docked?clock.seconds:p.seconds}/>}</button>
+       {unread&&mode==='clock'&&<button className="reviewBadge" title={'未读反馈 '+state.reviews.unread} onClick={()=>open('reviews')}><i className="reviewLight"/></button>}
        {pinBadge&&<button className="pinBadge" aria-label="管理贴图" onClick={()=>open('pins')}><Pin/>{state.pins.length}</button>}</div>}
   </div>
   {dragging&&<div className={'pinZone'+(dragging.over?' hot':'')}><Pin/><span>松开以悬浮贴图<small>Shift 任意位置贴图 · Esc 取消</small></span></div>}

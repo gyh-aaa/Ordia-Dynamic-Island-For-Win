@@ -1,6 +1,8 @@
 import {useState,useEffect,useRef,useMemo, type MouseEvent} from 'react';
 import {Archive,ClipboardList,ClipboardPlus,Folder,File,ImageIcon,FileCode2,FolderPlus,FilePlus2,LayoutGrid,List,MoreHorizontal,Star,Pin,PinOff,Search,Check,Trash2,Copy,ArrowLeft,X,Settings2,Inbox,Link,Type,Pause,Play,ChevronRight,PackageOpen} from 'lucide-react';
 import {DeskState,DesktopPrefs,Page,ShelfItem} from '../../shared/desktop';
+import {ClipboardCheck} from 'lucide-react';
+import {Reviews} from './Reviews';
 import {PinBoard} from './PinBoard';
 import {Reports} from './Reports';
 import {BookOpenCheck} from 'lucide-react';
@@ -8,22 +10,22 @@ import {Settings} from './Settings';
 import QRCode from 'qrcode';
 
 const api=window.desk;
-const pinTipKey='ordia.5.1.pinTipDismissed';
-function PinTip(){
-  const [dismissed,dismiss]=useState(()=>localStorage.getItem(pinTipKey)==='1');
+const releaseTipKey='ordia.5.2.releaseTipDismissed';
+function ReleaseTip(){
+  const [dismissed,dismiss]=useState(()=>localStorage.getItem(releaseTipKey)==='1');
   if(dismissed)return null;
   return <aside className="pinTip">
-    <Pin aria-hidden="true"/>
-    <div><strong>5.1 新功能 · 桌面贴图</strong>
-      <small>拖出图片到桌面，拉动边角缩放。选两张图可对比。</small>
+    <ClipboardCheck aria-hidden="true"/>
+    <div><strong>5.2 新功能 · 反馈复测</strong>
+      <small>问题解决后，点「复测」查看作品。日报已支持 vivo。</small>
     </div>
     <button className="round" title="不再提示" aria-label="不再提示" onClick={()=>{
-      dismiss(true);localStorage.setItem(pinTipKey,'1');
+      dismiss(true);localStorage.setItem(releaseTipKey,'1');
     }}><X/></button>
   </aside>;
 }
 const labels={image:'图片',file:'文件',folder:'文件夹',xml:'XML',json:'JSON',path:'路径',color:'颜色',link:'网址',text:'文本'};
-const title={pins:'桌面贴图',reports:'工作日报',shelf:'文件暂存',history:'剪贴板',settings:'桌面设置'};
+const title={reviews:'反馈复测',pins:'桌面贴图',reports:'工作日报',shelf:'文件暂存',history:'剪贴板',settings:'桌面设置'};
 function displayName(row:ShelfItem,compact:boolean){
   if(row.detail&&row.kind==='image')return '截图 · '+new Date(row.time).toLocaleTimeString('zh-CN',{hour12:false});
   return compact&&row.name.length>14?row.name.slice(0,6)+'…'+row.name.slice(-7):row.name;
@@ -143,7 +145,7 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
         if(confirm)ask(false);else if(menu)showMenu(false);else if(view)preview(undefined);else if(search)setSearch('');else close();
         return;
       }
-      if(page==='pins'||page==='settings'||page==='reports'||menu||confirm||!current)return;
+      if(page==='reviews'||page==='pins'||page==='settings'||page==='reports'||menu||confirm||!current)return;
       const input=e.target instanceof HTMLInputElement;
       if(input&&(search||!chosen.length)&&[' ','Delete'].includes(e.key))return;
       if(e.ctrlKey&&input&&(search||window.getSelection()?.toString()))return;
@@ -206,7 +208,7 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
     <footer>{view.kind==='image'&&<button onClick={()=>run('stick',{ids:[view.id]})}><Pin/>贴到桌面</button>}<button onClick={()=>run('copy')}>复制</button>{view.kind!=='folder'&&<button onClick={()=>run('save')}>另存为</button>}{history&&<button onClick={()=>run('stash')}>加入暂存</button>}</footer>
   </div>;
   return <div className={'panel '+(quick?'quick':'')}>
-    {page==='reports'?<Reports state={state} warn={warn}/>:<>
+    {page==='reviews'?<Reviews state={state} warn={warn}/>:page==='reports'?<Reports state={state} warn={warn}/>:<>
     <header><div><h2>{quick?'快速粘贴':title[page]}</h2>
       {page==='pins'?<small>{state.pins.length} 张</small>:page!=='settings'&&<small>{chosen.length?'已选 '+chosen.length:rows.length+' 项'}{shelf&&total?' · '+bytes(total):''}</small>}</div>
       <span className="spacer"/>
@@ -219,7 +221,7 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
     </header>
     {page==='pins'?<PinBoard state={state} warn={warn}/>:page==='settings'?<Settings state={state} change={updatePrefs}/>:<>
       {history&&!state.prefs.record&&<div className="optin"><span>历史记录已关闭<small>{state.prefs.reports?'作品名识别仍开启，可在设置中关闭':'开启后，新复制的内容保存在本机'}</small></span><button onClick={()=>updatePrefs({record:true})}><Play/>开启记录</button></div>}
-      {(shelf||history&&state.prefs.record)&&!multi&&<PinTip/>}
+      {(shelf||history&&state.prefs.record)&&!multi&&<ReleaseTip/>}
       {(history||list||state.shelf.length>9)&&<div className="search"><Search/><input ref={query} value={search} placeholder={history?'搜索剪贴板':'搜索文件或路径'} onChange={e=>setSearch(e.target.value)}/></div>}
       {history&&<div className="filters">{[...(batch.length?['本组']:[]),'全部','文本','图片','文件','收藏'].map(f=><button key={f} className={filter===f?'active':''} onClick={()=>setFilter(f)}>{f}</button>)}</div>}
       {rows.length===0?<div className="empty">
@@ -265,8 +267,8 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
       </footer>:null}
     </>}
     </>}
-    {!quick?<nav>{([['shelf','暂存',Inbox],['history','剪贴板',ClipboardList],['reports','日报',BookOpenCheck],['pins','贴图',Pin],['settings','设置',Settings2]] as const).map(([id,label,Glyph])=>
-      <button key={id} className={page===id?'active':''} onClick={()=>onPage(id)}><Glyph/>{label}</button>)}</nav>:
+    {!quick?<nav>{([['shelf','暂存',Inbox],['history','剪贴板',ClipboardList],['reports','日报',BookOpenCheck],['pins','贴图',Pin],['reviews','复测',ClipboardCheck],['settings','设置',Settings2]] as const).map(([id,label,Glyph])=>
+      <button key={id} className={page===id?'active':''} onClick={()=>onPage(id)}><Glyph/>{label}{id==='reviews'&&state.reviews.unread>0&&<i className="reviewLight"/>}</button>)}</nav>:
       <small className="hint">↑ ↓ 选择　Enter 粘贴　Ctrl + Enter 复制　Esc 关闭</small>}
     {menu&&<div className="veil" onClick={()=>showMenu(false)}><div className="options scroll" onClick={e=>e.stopPropagation()}>
       {current&&<small>{current.name}</small>}{options.map(([label,cmd])=><button key={cmd} disabled={cmd==='clear'&&rows.every(r=>r.pinned)||cmd==='plain'&&!current?.text} onClick={()=>option(cmd)}>{label}<ChevronRight/></button>)}

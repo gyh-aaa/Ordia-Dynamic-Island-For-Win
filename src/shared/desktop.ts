@@ -5,8 +5,9 @@ export type ShelfItem = {
   id: string; name: string; kind: Kind; paths: string[]; size: number; time: number; source: string;
   pinned?: boolean; text?: string; html?: string; detail?: string; missing?: boolean;
 };
-export type Page = 'shelf' | 'history' | 'settings' | 'reports' | 'pins';
+export type Page = 'shelf' | 'history' | 'settings' | 'reports' | 'pins' | 'reviews';
 export const desktopDefaults = {
+  feedbackAuto:true,feedbackAlerts:true,feedbackInterval:'60',feedbackCompleteOnly:false,
   restorePins:false,plainPins:false,snapPins:true,hotPins:'Alt+Shift+H',hotUnlock:'Alt+Shift+U',
   reports:true, promptSeconds:6, reminder:false, reminderAt:'17:50', reportStyle:'plain',
   tasks:true, wecom:true, wechat:true, muteUntil:0, dnd:false, quietFrom:'22:00', quietTo:'08:00',
@@ -20,6 +21,7 @@ export const desktopDefaults = {
 };
 export type DesktopPrefs=typeof desktopDefaults;
 export type DeskState = {
+  reviews:import('./activities').ReviewStatus;
   pins:PinSummary[]; scene:DockScene; catalog:number; prefs:DesktopPrefs; shelf:ShelfItem[]; clips:ShelfItem[]; errors:string[];
   displays:{id:string; label:string}[]; width:number; height:number; factor:number;
 };

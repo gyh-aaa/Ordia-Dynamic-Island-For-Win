@@ -10,12 +10,14 @@ import {Library,makeZip,savePictures} from './library';
 
 import {Journal,workbook} from './journal';
 import {Activities} from './activity';
+import {Feedback,reviewNotice,canAlert} from './feedback';
 import {dateKey,Work,week,renderReport,Edition} from '../../shared/activities';
 import type {Snapshot,Listing} from '../../shared/types';
 export class Desktop {
   private journal:Journal;
   private activities:Activities;
-  private snapshot?:Snapshot;
+  private snapshot?:Snapshot & {listing:Listing|null};
+  private feedback:Feedback;
   private db:Library;
   private bridge:Bridge;
   private history:History;
@@ -41,9 +43,10 @@ export class Desktop {
   private lastImage=0;
   private timeouts:NodeJS.Timeout[]=[];
   private get prefs(){return this.db.prefs;}
-  constructor(private main:BrowserWindow, private root:string, private demo=false){
+  constructor(private main:BrowserWindow, private root:string, private demo=false,private refreshWorkbench:()=>Promise<void>=async()=>{}){
     this.db=new Library(root,s=>safeStorage.encryptString(s),b=>safeStorage.decryptString(b));
     this.journal=new Journal(root,s=>safeStorage.encryptString(s),b=>safeStorage.decryptString(b));
+    this.feedback=new Feedback(this.journal.db,s=>safeStorage.encryptString(s),b=>safeStorage.decryptString(b));
     this.bridge=new Bridge(seq=>this.history.change(seq),()=>{this.watch();this.activities.configure();},msg=>this.info(msg));
     this.activities=new Activities(this.prefs,this.journal,this.bridge,e=>this.send(e),
       ()=>!this.stopped&&!this.locked&&!this.hiddenFull&&this.prefs.enabled,msg=>this.info(msg));
@@ -57,9 +60,32 @@ export class Desktop {
     });
     this.bridge.onPinHover=over=>this.send({type:'pinDrag',active:true,over});
   }
+  get feedbackInterval(){
+    if(!this.prefs.feedbackAuto||this.stopped)return 0;
+    return Math.min(600,Math.max(30,Number(this.prefs.feedbackInterval)||60))*1000;
+  }
+  feedbackUpdate(origin:string,list?:Listing){
+    if(this.stopped)return false;
+    try{
+      this.feedback.use(origin);
+      if(!list){
+        this.feedback.status.error='连接失败，已保留上次记录';
+        this.sync();return false;
+      }
+      const {changes,changed}=this.feedback.accept(list);
+      const notice=reviewNotice(changes,this.prefs.feedbackCompleteOnly);
+      this.sync();
+      if(notice&&canAlert(this.prefs))this.activities.notice(notice);
+      return changed;
+    }catch{
+      this.feedback.status.error='反馈数据未更新，请重试';
+      this.sync();return false;
+    }
+  }
   updateTasks(s:Snapshot&{listing:Listing|null}){
     if(this.stopped||!this.win)return;
     this.snapshot=s;
+    try{this.feedback.use(s.settings.serviceUrl);}catch{this.feedback.status.error='无法读取本机复测记录';}
     try{if(this.activities.update(s))this.sync();}catch(e){console.warn('更新桌面任务失败',e);}
   }
   chooseWork(work:Work){
@@ -110,7 +136,7 @@ export class Desktop {
   private state():DeskState{
     const screens=screen.getAllDisplays();
     const {width,height}=(this.display||screen.getPrimaryDisplay()).workArea;
-    return {pins:this.pins.summaries(),scene:this.scene,catalog:this.journal.names.size,prefs:this.prefs, shelf:this.db.shelf, clips:this.db.clips.map(({html,...item})=>item),
+    return {reviews:this.feedback.status,pins:this.pins.summaries(),scene:this.scene,catalog:this.journal.names.size,prefs:this.prefs, shelf:this.db.shelf, clips:this.db.clips.map(({html,...item})=>item),
       errors:this.errors,displays:screens.map((d,i)=>({id:String(d.id),label:d.label||'显示器 '+(i+1)})),
       width,height,factor:metrics(width,height,this.prefs.scale).factor};
   }
@@ -221,6 +247,7 @@ export class Desktop {
       {label:'管理桌面贴图',click:()=>void this.open('pins')},
       {label:'显示 / 隐藏全部贴图',click:()=>this.pins.manage('toggle')},
       {label:'解除贴图鼠标穿透',click:()=>this.pins.manage('unlock')},
+      {label:'反馈复测',click:()=>void this.open('reviews')},
       {label:'工作日报',click:()=>void this.open('reports')},
       {label:'剪贴板历史',click:()=>void this.open('history')},
       {label:'记录剪贴板',type:'checkbox',checked:p.record,click:()=>this.set({record:!p.record})},
@@ -290,6 +317,39 @@ export class Desktop {
           this.main.webContents.send('app:locate',{tab:arg.upload?'uploads':'downloads',key,retry:arg.action==='retry'&&!arg.upload&&job.status==='failed',login:arg.action==='login'&&arg.upload&&job.status==='waiting-login'});
         }
         return;
+      }
+      case 'reviews':return this.feedback.rows();
+      case 'review':{
+        const {cmd,id}=arg;
+        if(cmd==='refresh'){
+          try{await this.refreshWorkbench();}catch{throw Error('无法连接工作台，请稍后重试');}
+          return;
+        }
+        if(cmd==='demo'){
+          const sample={id:'demo',platform:'vivo' as const,taskId:'demo',title:'灵感光影 · 演示',open:0,
+            resolved:3,count:3,unread:false,at:Date.now()};
+          if(!this.prefs.enabled)throw Error('请先开启常驻灵动岛');
+          this.close();
+          this.activities.notice({kind:'review',items:[sample],count:3,works:1,demo:true});
+          return;
+        }
+        if(cmd==='copy'){
+          await this.history.writePin(this.feedback.get(id).title);this.info('已复制作品名');return;
+        }
+        if(cmd==='visit'){
+          const row=this.feedback.get(id);
+          const present=()=>this.snapshot?.listing?.groups.some(g=>g.taskId===row.taskId&&g.platform===row.platform);
+          if(!present()){
+            try{await this.refreshWorkbench();}catch{throw Error('工作台连接失败，请稍后重试');}
+            this.feedback.get(id);
+            if(!present())throw Error('工作台暂未提供该平台作品');
+          }
+          this.feedback.change('read',id);this.sync();
+          this.close();this.showWork();
+          this.main.webContents.send('app:locate',{tab:'work',taskId:row.taskId,platform:row.platform,title:row.title});
+          return;
+        }
+        this.feedback.change(cmd,id);this.sync();return;
       }
       case 'reportPick':{
         const title=item?.text?.trim();
@@ -437,7 +497,7 @@ export class Desktop {
     ipcMain.handle('desk:call',async(e,method,arg)=>{
       if(e.sender!==win.webContents)throw new Error('调用来源无效');
       try{return await this.action(method,arg);}
-      catch(err){this.sync();if(['activate','media','task','reportCopy','reportSave'].includes(method))this.info((err as Error).message);throw err;}
+      catch(err){this.sync();if(['activate','media','task','review','reportCopy','reportSave'].includes(method))this.info((err as Error).message);throw err;}
     });
     ipcMain.on('desk:hit',(e,rect)=>{
       if(e.sender!==win.webContents)return;

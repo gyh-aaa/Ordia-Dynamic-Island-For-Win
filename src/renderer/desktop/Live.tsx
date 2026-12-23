@@ -1,18 +1,19 @@
 import {useId,useState,type ReactNode} from 'react';
-import {ArrowDownToLine,ArrowUpFromLine,PauseCircle,BookOpenCheck,Check,ChevronRight,Folder,Inbox,MessageCircle,Music2,Pause,Play,SkipBack,SkipForward,X,TriangleAlert} from 'lucide-react';
+import {ClipboardCheck,ArrowDownToLine,ArrowUpFromLine,PauseCircle,BookOpenCheck,Check,ChevronRight,Folder,Inbox,MessageCircle,Music2,Pause,Play,SkipBack,SkipForward,X,TriangleAlert} from 'lucide-react';
 import type {Activity,Notice,Song,Work} from '../../shared/activities';
 import {line} from '../../shared/activities';
+import {platformName} from '../task-status';
 import {Brands} from './Reports';
 
-export const priorities={saved:0,choose:1,reminder:2,result:3,chat:4};
+export const priorities={saved:0,choose:1,reminder:2,review:3,result:4,chat:5};
 export function insertNotice(list:Notice[],next:Notice){
   return [...list.filter(n=>!(n.kind==='result'&&next.kind==='result'&&n.job.key===next.job.key&&n.job.upload===next.job.upload)),next]
     .sort((a,b)=>priorities[a.kind]-priorities[b.kind]).slice(0,12);
 }
 export const compactHeight=62;
-export const noticeWidths={choose:352,saved:320,chat:238,result:372,reminder:344};
+export const noticeWidths={choose:352,saved:320,chat:238,result:372,reminder:344,review:372};
 const call=(method:string,arg?:unknown)=>window.desk.call(method,arg).catch(()=>{});
-function Artwork({src,music=false,fallback}:{src?:string;music?:boolean;fallback?:ReactNode}){
+export function Artwork({src,music=false,fallback}:{src?:string;music?:boolean;fallback?:ReactNode}){
   const [bad,fail]=useState('');
   return <span className="art">{src&&src!==bad?<img src={src} onError={()=>fail(src)}/>:fallback??(music?<Music2/>:<BookOpenCheck/>)}</span>;
 }
@@ -27,6 +28,18 @@ export function Alert({n,done,choose,extra}:{n:Notice;extra?:ReactNode;done:()=>
       catch{set(false);}
     }}/>
   </div>;
+  if(n.kind==='review'){
+    const r=n.items[0],many=n.items.length>1;
+    const view=()=>{done();void call('open',{page:'reviews'});};
+    const label=many?(n.works>1?n.works+' 个作品有反馈更新':r.title+' · 多平台'):r.title;
+    const detail=many?'共解决 '+n.count+' 项问题':platformName[r.platform]+' · '+(r.open?'已解决 '+n.count+' 项 · 剩余 '+r.open+' 项':'全部问题已解决');
+    return <div className="liveRow reviewAlert">
+      <span className="reviewStack">{n.items.map(item=><Artwork key={item.id} src={item.cover} fallback={<ClipboardCheck/>}/>)}<i><Check/></i></span>
+      <button className="entryText" onClick={view}><strong title={label}>{label}</strong><small>{detail}</small></button>
+      <button className="pillBtn reviewGo" onClick={many||n.demo?view:()=>{done();void call('review',{cmd:'visit',id:r.id});}}>{many||n.demo?'查看':'去复测'}</button>
+      <button title="忽略" onClick={done}><X/></button>
+    </div>;
+  }
   if(n.kind==='saved')return <div className="liveRow success">
     <span className="liveGlyph"><Check/></span><button className="entryText" onClick={()=>{done();void call('open',{page:'reports'});}}><strong title={line(n.entry)}>{line(n.entry)}</strong><small>已记录 · 今日第 {n.count} 条</small></button>
     <button className="pillBtn" onClick={()=>{done();void call('reportDelete',{id:n.entry.id});}}>撤销</button></div>;

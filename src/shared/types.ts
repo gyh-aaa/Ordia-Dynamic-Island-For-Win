@@ -1,6 +1,7 @@
 export const PLATFORMS = ['xiaomi', 'oppo', 'honor', 'vivo', 'huawei'] as const;
 export type Platform = (typeof PLATFORMS)[number];
 export type Group = {
+  feedbackSummary?: {open:number;resolved:number;total:number;updatedAt?:string|null};
   taskId: string; platform: Platform; title: string; owner?: string; producer?: string;
   createdAt?: string; items: unknown[]; components: unknown[]; pendingCount: number;
   versionKey: string; snapshotId?: string; canPromote?: boolean; deliveryRevisedAt?: string | null;

@@ -1,16 +1,17 @@
 <div align="center">
   <img src="assets/ordia-cover.png" width="96" alt="序屿 Ordia">
   <h1>序屿 Ordia</h1>
-  <p>Windows 桌面灵动岛 · Dynamic Island for Windows</p>
+  <p>Windows 桌面灵动岛 · Dynamic Island for Windows · <strong>v5.2.0</strong></p>
   <p><a href="#中文">中文</a> · <a href="#english">English</a> · <a href="#build">构建 / Build</a></p>
   <p><img src="docs/images/shortcuts.png" width="420" alt="悬停打开暂存、剪贴板、日报和设置 / Hover shortcuts"></p>
 </div>
 
 ## 中文
 
-> **5.1 新功能 · 桌面贴图**
+> **5.2.0 新功能**
 >
-> 把截图从灵动岛拖到桌面，边看边工作。拉动四边或四角等比缩放，双击恢复原始尺寸。单张图能裁剪、旋转和取色，选中两张图即可滑动或叠加对比。[查看贴图操作](#桌面贴图)
+> - **[反馈复测](#反馈复测)**　工作台有新解决的问题时，灵动岛会显示作品封面和剩余问题数。点击「去复测」即可打开对应平台的作品。
+> - **vivo 日报**　快捷记录和手动填写都能选「vivo小组件」，周报会单独统计 vivo 条目。
 
 序屿把文件暂存、剪贴板历史、任务进度和工作日报放在 Windows 屏幕顶部。写报告时，可以找回上午截的图，查看归档进度，再把今天的工作记录一次复制出来。
 
@@ -54,9 +55,22 @@
 文件暂存、剪贴板和手动日报可以独立使用。作品同步、自动识别作品名和下载归档需要兼容的工作台服务，仓库只包含 Windows 客户端。
 
 - 在「设置 → 工作台服务」填写服务地址，选择归档根目录并刷新列表。源码默认连接 `http://127.0.0.1:59294`。
-- 在「桌面设置 → 工作日报」打开**复制作品名时提示日报**，确认已同步作品名数量大于零。复制列表中的完整作品名，例如「灵感光影」，再选「小米小部件」，即可记下 `灵感光影-小米小部件`。此开关与剪贴板历史分开控制。
+- 在「桌面设置 → 工作日报」打开**复制作品名时提示日报**，确认已同步作品名数量大于零。复制列表中的完整作品名，例如「灵感光影」，再选「vivo小组件」，即可记下 `灵感光影-vivo小组件`。此开关与剪贴板历史分开控制。
 - 最多同时下载两项。「暂停队列」可暂停下载、解压和后续排队任务。已开始的华为上传与最终归档写入会继续完成。退出程序后，未完成的下载下次从头开始。
 - 华为导入需要兼容的 Chromium 浏览器和已登录的 Theme Studio 账号。详见[工作台操作指南](docs/workbench.md)。
+
+### 反馈复测
+
+先在「桌面设置 → 工作台反馈」点击「预览提醒」，即可查看演示。演示不会写入复测记录。
+
+1. **同步反馈**。连接工作台后，首次同步只记录当前状态。灵动岛的「复测」和托盘的「反馈复测」都能打开列表，「待处理」列出仍有未解决问题的作品。
+2. **查看提醒**。默认每分钟检查一次。当某个作品在某个平台的已解决数增加时，灵动岛会提醒你。多条变化会合并显示，点击「查看」打开列表。绿点代表有未读反馈。
+3. **定位作品**。点击「去复测」按作品 ID 和平台打开对应作品，同名作品也能区分。点击「返回全部作品」退出定位。
+4. **完成复测**。「全部已读」只清除未读标记。检查完成后，点击该行右侧的勾，将记录移入「已复测」。这些操作只影响本机记录，工作台上的问题状态保持不变。
+
+在「工作台反馈」中可将检查间隔设为 1、2、5 或 10 分钟，也可以只在全部解决时弹出。免打扰期间仍会记录变化。关闭后台自动检查后，可在复测页点刷新按钮手动检查。
+
+工作台提供每个作品在各平台的汇总数，包含所有反馈人。若两次检查之间解决和重新打开的问题数量相抵，序屿无法识别这次变化。复测记录按工作台地址分开保存在本机，并使用 Electron `safeStorage` 加密。
 
 ### 本地数据
 
@@ -64,9 +78,10 @@
 
 ## English
 
-> **New in 5.1 · Floating images**
+> **New in 5.2.0**
 >
-> Drag a screenshot from the island to the desktop to keep it in view. Drag an edge or corner to resize it, or double-click to restore its original size. Compare two images with a wipe or overlay, or crop, rotate and sample colors from a single image. [See the controls](#floating-images)
+> - **[Feedback and retesting](#feedback-and-retesting)** When issues are resolved, the island shows the artwork and the number of open issues. Click **去复测** to open the matching work on the right platform.
+> - **vivo reports** Choose **vivo小组件** when logging a copied title or entering a task manually. Weekly reports now show a separate vivo count.
 
 Ordia is a Windows desktop utility that keeps files, clipboard history, background tasks and work reports within reach at the top of your screen. The current interface is in Simplified Chinese.
 
@@ -104,9 +119,22 @@ Global shortcuts are configurable. WeChat and WeCom alerts depend on taskbar fla
 The shelf, clipboard and manual reports work independently. This repository includes the Windows client only. Catalog sync, title matching and archive downloads require a compatible workbench service.
 
 - Set the service URL under **设置 → 工作台服务**, choose an archive folder and refresh the catalog. The source default is `http://127.0.0.1:59294`.
-- Turn on **复制作品名时提示日报** in desktop settings and check the synced title count. Copy a complete title and pick a platform to save a report entry. Title matching and clipboard history have separate switches.
+- Turn on **复制作品名时提示日报** in desktop settings and check the synced title count. Copy a complete title such as `灵感光影` and select **vivo小组件** to save `灵感光影-vivo小组件`. Title matching and clipboard history have separate switches.
 - Up to two downloads run concurrently. Pausing holds active downloads, extraction and queued tasks. Final archive writes and active Huawei uploads finish normally. Incomplete downloads restart from the beginning after quitting.
 - Huawei imports require a compatible Chromium browser and a signed-in Theme Studio account. See the [workbench guide in Chinese](docs/workbench.md).
+
+### Feedback and retesting
+
+To try an alert without adding a record, open **桌面设置 → 工作台反馈 → 预览提醒** (Desktop settings → Workbench feedback → Preview alert).
+
+1. **Sync feedback.** The first sync establishes a baseline. Open **复测** on the island or **反馈复测** from the tray. The **待处理** tab lists works with open issues.
+2. **Check alerts.** Ordia checks the workbench every minute by default. When the resolved count increases for a work and platform, the island shows an alert. If several changes arrive together, click **查看** to see the list. A green dot indicates unread feedback.
+3. **Find the work.** Click **去复测** to open the work by ID and platform, even when titles match. Click **返回全部作品** to return to the full catalog.
+4. **Finish retesting.** **全部已读** clears unread indicators. Click the check mark on a row to move it to **已复测** (Retested). These actions only affect local records and leave server feedback unchanged.
+
+Under **工作台反馈**, choose a 1, 2, 5 or 10 minute interval or limit alerts to works with no outstanding issues. Quiet hours suppress popups while tracking continues. If you disable automatic checks, use the refresh button in **复测** to check manually.
+
+The workbench provides counts by work and platform across all reporters. Ordia cannot detect changes when reopened and resolved issues cancel each other out between checks. It stores records separately for each workbench address and encrypts them locally with Electron `safeStorage`.
 
 ### Local data
 
@@ -131,7 +159,7 @@ npm run dev
 | --- | --- |
 | `npm test` | 运行测试，未检测到兼容浏览器时跳过浏览器用例 / Run tests. Browser tests skip when no supported browser is detected. |
 | `npm run build` | 编译界面、主进程与原生辅助程序 / Compile the UI, main process and native helper |
-| `npm run pack:desktop` | 生成免安装目录 / Build the unpacked app in `release/v5.1.0/win-unpacked/` |
+| `npm run pack:desktop` | 生成免安装目录 / Build the unpacked app in `release/v5.2.0/win-unpacked/` |
 | `npm run dist` | 生成 Windows 安装包 / Build the NSIS installer in `release/` |
 
 打包产物沿用原程序名「AI 组件测试归档工具」。免安装版需要保留整个目录。

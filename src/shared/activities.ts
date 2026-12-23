@@ -1,10 +1,25 @@
-export const labels=['小米小部件','OPPO小组件','荣耀小组件','华为百变卡片'] as const;
+// Report rows store the array index. Append new platforms to preserve existing records.
+export const reportPlatforms=[
+  {label:'小米小部件',short:'小米',color:'#ff9748'},
+  {label:'OPPO小组件',short:'OPPO',color:'#55da9f'},
+  {label:'荣耀小组件',short:'荣耀',color:'#9390ff'},
+  {label:'华为百变卡片',short:'华为',color:'#ff6369'},
+  {label:'vivo小组件',short:'vivo',color:'#5595ff'},
+] as const;
+export const labels=reportPlatforms.map(p=>p.label);
 export interface Entry {id:string;day:string;at:number;title:string;brand:number}
 export type Work={title:string;cover?:string};
 export type Activity=Work & {key:string;upload:boolean;status:string;stage:string;platform:string;progress:number;speed:number;count:number;overall:number;folder:boolean};
 export interface Song {title:string;artist:string;art?:string;seconds:number;duration:number;playing:boolean;source:string}
 export type Conversation='企业微信'|'微信';
+export type ReviewItem=Work & {
+  id:string;taskId:string;platform:import('./types').Platform;open:number;resolved:number;
+  count:number;at:number;unread:boolean;doneAt?:number;missing?:boolean;
+};
+export type ReviewStatus={unread:number;waiting:number;checked:number;error:string;revision:number};
+export type ReviewNotice={kind:'review';items:ReviewItem[];works:number;count:number;demo?:boolean};
 export type Notice=
+  |ReviewNotice
   |{kind:'choose';work:Work}
   |{kind:'saved';entry:Entry;count:number}
   |{kind:'chat';app:Conversation;icon?:string}

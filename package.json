@@ -1,6 +1,6 @@
 {
   "name": "ai-component-archive",
-  "version": "5.1.0",
+  "version": "5.2.0",
   "private": true,
   "description": "AI 组件测试归档工具",
   "main": "dist-electron/main/main.js",
@@ -11,7 +11,7 @@
     "test": "vitest run",
     "dist": "npm run build && electron-builder --win nsis",
     "native": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/build.ps1",
-    "pack:desktop": "npm run build && powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/check-desktop-output.ps1 release/v5.1.0/win-unpacked && electron-builder --win --dir -c.directories.output=release/v5.1.0 -c.electronDist=node_modules/electron/dist -c.win.signAndEditExecutable=false"
+    "pack:desktop": "npm run build && powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/check-desktop-output.ps1 release/v5.2.0/win-unpacked && electron-builder --win --dir -c.directories.output=release/v5.2.0 -c.electronDist=node_modules/electron/dist -c.win.signAndEditExecutable=false"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

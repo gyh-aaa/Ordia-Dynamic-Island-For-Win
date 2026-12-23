@@ -1,0 +1,38 @@
+.reviewLight,.reviewArt i{display:block;width:.53em;height:.53em;border-radius:50%;background:#58eca7;box-shadow:0 0 .62em #49e49d70}
+.clockLine:has(.reviewBadge) .idle{flex:1;width:auto;min-width:0}
+.reviewBadge{width:1.45em;height:100%;justify-content:flex-start}
+.panel nav button{position:relative;gap:.32em;min-width:0}
+.panel nav .reviewLight{position:absolute;right:6%;top:12%}
+.links:has([title="反馈复测"]) button{padding-inline:.48em}
+.reviewStack,.reviewArt{position:relative;display:flex;flex:none}
+.reviewStack .art,.reviewArt .art{background:linear-gradient(135deg,#173e35,#14312d);color:#95f5c8}
+.reviewStack .art+.art{margin-left:-1.72em;box-shadow:0 0 0 2px #060607}
+.reviewStack i,.reviewArt i{position:absolute;right:-.18em;bottom:-.12em}
+.reviewStack i{display:grid;place-items:center;border:2px solid #070807;background:#63e5a5;border-radius:50%;width:1.15em;height:1.15em;color:#063220}
+.reviewStack i svg{stroke-width:3.5;width:.75em;height:.75em}
+.reviewAlert small,.reviewRow .mint{color:#78dfac}
+.reviewAlert .entryText{padding-left:.16em}
+.reviewGo{background:#183329;color:#98f4c5;font-weight:550}
+.reviewGo:hover,.finishReview:hover{background:#21523d;color:#cdffe4}
+.reviewHeader small{font-variant-numeric:tabular-nums}
+.reviewTabs button{white-space:nowrap}
+.reviewRow{display:flex;align-items:center;gap:.62em;padding:.86em .34em;border-bottom:1px solid #ffffff12}
+.reviewArt .art{width:3em;height:3em}
+.reviewArt i{box-shadow:0 0 0 2px #090909}
+.reviewRow .entryText{display:block;text-align:left;border-radius:.6em;padding:.15em}
+.reviewRow .entryText strong{font-weight:590}
+.reviewRow small{margin-top:.2em}
+.reviewRow small:last-child{font-size:.78em;color:#8b8b98;font-variant-numeric:tabular-nums}
+.reviewRow .amber{color:#ffc375}
+.reviewRow .round{font-size:.87em}
+.reviewRow .finishReview{color:#94edc0}
+.reviewEmpty small{text-align:center}
+@media(max-width:470px){
+  .panel nav{margin:0;font-size:.91em}
+  .panel nav button{gap:.19em}
+  .panel nav button svg{width:1.12em}
+  .reviewRow{gap:.36em;padding-inline:0}
+  .reviewTabs button{padding-inline:.64em}
+  .reviewHeader .simple{font-size:.83em}
+  .reviewRow .pillBtn{font-size:.83em}
+}

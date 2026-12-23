@@ -17,6 +17,14 @@ export function Settings({state,change}:Input){
     {range('promptSeconds','选择提示停留',3,20,' 秒')}
     {select('reportStyle','复制格式',[['plain','纯文本'],['number','自动编号'],['date','按日期分组']])}
     {toggle('reminder','下班提醒 · 周五附周报')}{p.reminder&&time('reminderAt','提醒时间')}
+    <h3>工作台反馈</h3>
+    {toggle('feedbackAuto','后台自动检查')}
+    {p.feedbackAuto&&select('feedbackInterval','检查间隔',[['60','1 分钟'],['120','2 分钟'],['300','5 分钟'],['600','10 分钟']])}
+    {toggle('feedbackAlerts','反馈已解决时提醒')}
+    {p.feedbackAlerts&&toggle('feedbackCompleteOnly','仅在全部解决时弹出')}
+    <p>首次同步仅建立基准。免打扰时仍记录到「复测」，可手动检查。工作台按作品和平台返回汇总，包含所有人的反馈。</p>
+    <footer><button onClick={()=>window.desk.call('open',{page:'reviews'})}>查看复测</button>
+      <button disabled={!p.enabled} onClick={()=>window.desk.call('review',{cmd:'demo'}).catch(()=>{})}>预览提醒</button></footer>
     <h3>实时活动</h3>
     {toggle('tasks','工作台下载和上传')}{toggle('media','媒体信息与控制')}{toggle('split','同时显示主副岛')}
     <h3>消息提醒</h3>
