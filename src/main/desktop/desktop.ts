@@ -1,8 +1,10 @@
+import {thumbnails} from './thumbs';
 import {app,BrowserWindow,dialog,globalShortcut,ipcMain,Menu,nativeImage,powerMonitor,safeStorage,screen,shell,Tray} from 'electron';
 import type {Display} from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {chooseScene,dockClock,DockScene,DeskEvent,DeskState,desktopDefaults,DesktopPrefs,HotKey,metrics,Page,ShelfItem,shortcuts} from '../../shared/desktop';
+import {dockActivity} from '../../shared/dockShape';
+import {insideIsland,chooseScene,dockClock,DockScene,DeskEvent,DeskState,desktopDefaults,DesktopPrefs,HotKey,metrics,Page,ShelfItem,shortcuts} from '../../shared/desktop';
 import {asset,Bridge,Front} from './bridge';
 import {Pins} from './pins';
 import {History} from './history';
@@ -38,6 +40,9 @@ export class Desktop {
   private display?:Display;
   private hit={x:0,y:0,width:0,height:0,sub:0,docked:false,radius:0};
   private ignoring=false;
+  private cursor?:Electron.Point;
+  private nextEnvironment=0;
+  private near=false;
   private errors:string[]=[];
   private batch:string[]=[];
   private lastImage=0;
@@ -124,12 +129,13 @@ export class Desktop {
       screens.find(s=>String(s.id)===p.screen)||screen.getPrimaryDisplay();
     this.display=display;
     const area=display.workArea;
-    const m=metrics(area.width,area.height,p.scale);
+    const m=metrics(area.width,area.height,p.scale,p.smartSize);
     const width=Math.min(area.width,Math.ceil(m.panel+50)),height=Math.min(area.height,m.maxH+50);
     const anchor=this.quick?cursor.x:area.x+area.width/2+p.shift;
     const x=Math.round(Math.max(area.x,Math.min(area.x+area.width-width,anchor-width/2)));
     const y=this.quick?Math.max(area.y,Math.min(area.y+area.height-height,
       cursor.y+12+height<=area.y+area.height?cursor.y+12:cursor.y-height-12)):area.y;
+    this.cursor=undefined;
     this.win.setBounds({x,y,width,height});
     this.win.setContentProtection(p.protect);
   }
@@ -138,27 +144,24 @@ export class Desktop {
     const {width,height}=(this.display||screen.getPrimaryDisplay()).workArea;
     return {reviews:this.feedback.status,pins:this.pins.summaries(),scene:this.scene,catalog:this.journal.names.size,prefs:this.prefs, shelf:this.db.shelf, clips:this.db.clips.map(({html,...item})=>item),
       errors:this.errors,displays:screens.map((d,i)=>({id:String(d.id),label:d.label||'显示器 '+(i+1)})),
-      width,height,factor:metrics(width,height,this.prefs.scale).factor};
+      width,height,factor:metrics(width,height,this.prefs.scale,this.prefs.smartSize).factor};
   }
   private sync(){
     if(!this.stopped&&!this.win.isDestroyed())this.win.webContents.send('desk:state',this.state());
   }
   private visible(){
     if(this.locked||(!this.active&&(!this.prefs.enabled||this.hiddenFull)))this.win.hide();
-    else if(!this.win.isVisible())this.win.showInactive();
+    else if(!this.win.isVisible()){this.cursor=undefined;this.win.showInactive();}
   }
-  private pointer(){
+  private pointer(force=false){
     if(this.stopped||!this.win.isVisible()||this.dragging)return;
     const pos=screen.getCursorScreenPoint();
+    if(!force&&this.cursor?.x===pos.x&&this.cursor.y===pos.y)return;
+    this.cursor=pos;
     const bounds=this.win.getBounds(),hit=this.hit;
+    this.near=pos.y>=bounds.y-20&&pos.y<bounds.y+Math.max(120,hit.height+50)&&Math.abs(pos.x-bounds.x-bounds.width/2)<bounds.width*.7;
     const dx=pos.x-bounds.x-hit.x,dy=pos.y-bounds.y-hit.y;
-    const radius=Math.min(hit.height/2,hit.radius||34);
-    const outsideX=Math.max(0,radius-dx,dx-hit.width+radius);
-    const outsideY=Math.max(0,hit.docked?0:radius-dy,dy-hit.height+radius);
-    const r=hit.height/2;
-    const overSide=hit.sub>0&&((dx-hit.width-hit.sub+r)**2+(dy-r)**2<=r*r||
-      (dx>=hit.width-1&&dx<=hit.width+hit.sub-r&&Math.abs(dy-r)<r*.55));
-    const inside=overSide||dx>=0&&dy>=0&&dx<hit.width&&dy<hit.height&&outsideX**2+outsideY**2<=radius**2;
+    const inside=insideIsland(hit,dx,dy);
     if(inside===this.ignoring){
       this.ignoring=!inside;
       this.win.setIgnoreMouseEvents(this.ignoring);
@@ -166,7 +169,7 @@ export class Desktop {
     }
   }
   private async environment(){
-    if(this.active||this.stopped||this.locked||this.dragging)return;
+    if(this.active||this.stopped||this.locked||this.dragging||!this.prefs.enabled)return;
     if(this.prefs.screen==='follow'&&screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).id!==this.display?.id){
       this.layout();this.sync();
     }
@@ -175,16 +178,21 @@ export class Desktop {
     try{
       const p=this.prefs,area=this.display.workArea;
       const box=this.win.getBounds();
-      const clock=dockClock(metrics(area.width,area.height,p.scale).factor,p,'compact');
+      const factor=metrics(area.width,area.height,p.scale,p.smartSize).factor;
+      const slots=this.activities.liveSlots,live=dockActivity(factor,true);
+      const compactWidth=slots?live.width+(slots===2?live.height+(p.liquid?18*live.unit:0):0):dockClock(factor,p,'compact').width;
       const probe=screen.dipToScreenPoint({x:Math.round(box.x+box.width/2),y:area.y+16});
-      const half=p.dock&&p.browserMode==='auto'?Math.round((clock.width/2+6)*this.display.scaleFactor):0;
+      const half=p.dock&&p.browserMode==='auto'?Math.round((compactWidth/2+10)*this.display.scaleFactor):0;
       const front=p.hideFull||p.dock?await this.bridge.call<Front>('front',{enabled:true,center:probe.x,y:probe.y,half}):null;
       if(this.active||this.stopped||this.locked||this.dragging)return;
       const here=front&&screen.getDisplayNearestPoint(screen.screenToDipPoint({x:front.x,y:front.y})).id===this.display.id?front:undefined;
       const hide=p.hideFull&&!!here?.full;
       const scene=chooseScene(p,here);
       if(scene!==this.scene){this.scene=scene;this.send({type:'scene',scene});}
-      if(hide!==this.hiddenFull){this.hiddenFull=hide;this.visible();}
+      if(hide!==this.hiddenFull){
+        this.hiddenFull=hide;if(hide){this.ignoring=true;this.win.setIgnoreMouseEvents(true);this.send({type:'suspend'});}
+        this.cursor=undefined;this.visible();
+      }
     }catch{ /* Keep the last known layout while the native helper reconnects. */ }
     finally{this.checking=false;}
   }
@@ -247,6 +255,7 @@ export class Desktop {
       {label:'管理桌面贴图',click:()=>void this.open('pins')},
       {label:'显示 / 隐藏全部贴图',click:()=>this.pins.manage('toggle')},
       {label:'解除贴图鼠标穿透',click:()=>this.pins.manage('unlock')},
+      ...(p.center?[{label:'消息中心',click:()=>void this.open('messages')}]:[]),
       {label:'反馈复测',click:()=>void this.open('reviews')},
       {label:'工作日报',click:()=>void this.open('reports')},
       {label:'剪贴板历史',click:()=>void this.open('history')},
@@ -263,15 +272,25 @@ export class Desktop {
     }
     if(update.autoStart!==undefined&&!this.demo)app.setLoginItemSettings({openAtLogin:update.autoStart,path:process.execPath,
       args:app.isPackaged?[]:[app.getAppPath()]});
+    if(update.motionStyle!==undefined&&!['natural','fast','minimal'].includes(update.motionStyle))throw Error('动效无效');
+    if(update.motionStyle!==undefined)update.motion=update.motionStyle!=='minimal';
+    if(update.motion===true&&update.motionStyle===undefined&&this.prefs.motionStyle==='minimal')update.motionStyle='natural';
+    if(update.chatSeconds!==undefined)update.chatSeconds=Math.min(12,Math.max(2,update.chatSeconds));
+    if(update.hoverDelay!==undefined)update.hoverDelay=Math.min(800,Math.max(0,update.hoverDelay));
     Object.assign(this.prefs,update);
+    if(update.enabled===false)this.send({type:'suspend'});
+    if(update.record===false||update.privacy)thumbnails.clear();
     this.db.savePrefs();
     if(update.protect!==undefined||update.restorePins!==undefined)this.pins.refresh();
     if(update.record!==undefined||update.reports!==undefined)this.watch();
     if(['tasks','media','wechat','wecom','enabled'].some(k=>k in update))this.activities.configure();
     if(update.record===false||update.privacy||update.images==='silent')this.batch=[];
     if(Object.keys(update).some(k=>k.startsWith('hot')))this.keys();
-    this.db.prune();
-    this.layout();this.visible();this.menu();this.sync();
+    const keys=Object.keys(update);
+    if(keys.some(k=>['textDays','imageDays','maxCount','maxMB'].includes(k)))this.db.prune();
+    if(keys.some(k=>['screen','scale','smartSize','shift','protect','dock'].includes(k)))this.layout();
+    if(keys.some(k=>['enabled','record','privacy','center'].includes(k)))this.menu();
+    this.nextEnvironment=0;this.visible();this.sync();
   }
   private async addCurrent(){
     const item=await this.history.capture(false);
@@ -298,6 +317,10 @@ export class Desktop {
     const items:ShelfItem[]=(arg?.ids||[]).map((id:string)=>db.get(id));
     const item=items[0];
     switch(method){
+      case 'clearThumbs':thumbnails.clear();this.info('已释放内存中的缩略图');return;
+      case 'chatDemo':
+        if(!this.prefs.enabled)throw Error('请先开启常驻灵动岛');
+        this.close();this.activities.notice({kind:'chat',app:'企业微信',demo:true});return;
       case 'escape':return this.bridge.call('escape',{enabled:arg===true});
       case 'media':return this.activities.control(arg);
       case 'activate':
@@ -399,7 +422,9 @@ export class Desktop {
         if(arg.cmd==='focus'||arg.cmd==='arrange')this.close();
         return;
       case 'state':return this.state();
-      case 'open':return this.open(arg.page,arg.quick);
+      case 'open':
+        if(!['shelf','history','settings','messages','pins','reviews','reports'].includes(arg?.page))throw Error('页面无效');
+        return this.open(arg.page,arg.quick);
       case 'close':return this.close();
       case 'work':this.close();this.showWork();return;
       case 'set':return this.set(arg);
@@ -416,7 +441,8 @@ export class Desktop {
       case 'thumb':{
         if(item.kind!=='image'||item.missing)return '';
         const file=item.paths[0];
-        const thumb=await nativeImage.createThumbnailFromPath(file,arg.large?{width:1200,height:900}:{width:240,height:180});
+        if(!arg.large)return thumbnails.read(file,240,180);
+        const thumb=await nativeImage.createThumbnailFromPath(file,{width:1200,height:900});
         return thumb.toDataURL();
       }
       case 'preview':{
@@ -463,7 +489,7 @@ export class Desktop {
       case 'text':await this.history.write([{...item,text:arg.text,html:'',kind:'text'}]);this.info('已复制');return;
       case 'stash':for(const row of items)await this.history.stash(row);this.info('已加入暂存');break;
       case 'pin':for(const row of items)db.put(db.clips.includes(row)?'clips':'shelf',{...row,pinned:!row.pinned});break;
-      case 'remove':db.remove(items);break;
+      case 'remove':thumbnails.clear();db.remove(items);break;
       case 'zip':{
         const files=db.files(items);
         const file=await db.create('暂存-'+Date.now()+'.zip',p=>makeZip(files,p));
@@ -501,7 +527,7 @@ export class Desktop {
     });
     ipcMain.on('desk:hit',(e,rect)=>{
       if(e.sender!==win.webContents)return;
-      this.hit=rect;this.pointer();
+      this.hit=rect;this.pointer(true);
     });
     ipcMain.on('desk:drag',async(e,ids:string[],shift:boolean)=>{
       if(this.dragging||this.locked)return;
@@ -526,7 +552,7 @@ export class Desktop {
       }catch(err){this.info((err as Error).message);}
       finally{
         if(this.dragging&&!this.stopped){
-          this.dragging=false;this.send({type:'pinDrag',active:false,over:false});this.send({type:'leave'});this.pointer();
+          this.dragging=false;this.send({type:'pinDrag',active:false,over:false});this.send({type:'leave'});this.pointer(true);
         }
       }
     });
@@ -538,13 +564,27 @@ export class Desktop {
     await this.environment();this.visible();await this.pins.start();
     const layout=()=>{if(!this.stopped){this.layout();this.pins.refresh(true);this.sync();}};
     screen.on('display-added',layout);screen.on('display-removed',layout);screen.on('display-metrics-changed',layout);
-    powerMonitor.on('lock-screen',()=>{this.locked=true;this.pins.lock(true);this.batch=[];this.watch();this.close();});
-    powerMonitor.on('unlock-screen',()=>{this.locked=false;this.pins.lock(false);this.watch();this.visible();});
-    this.timeouts.push(setInterval(()=>void this.activities.poll().catch(e=>this.info(e.message)),1000),setInterval(()=>this.pointer(),35),setInterval(()=>void this.environment(),500),
+    powerMonitor.on('lock-screen',()=>{this.locked=true;thumbnails.clear();this.send({type:'suspend'});this.pins.lock(true);this.batch=[];this.watch();this.close();});
+    powerMonitor.on('unlock-screen',()=>{this.locked=false;this.cursor=undefined;this.pins.lock(false);this.watch();this.visible();});
+    const watchCursor=()=>{
+      if(this.stopped)return;
+      this.pointer();
+      const now=Date.now();
+      if(now>=this.nextEnvironment){
+        this.nextEnvironment=now+(this.prefs.eco?960:500);
+        void this.environment();
+      }
+      const delay=this.locked||!this.win.isVisible()?450:this.near||this.active?26:this.prefs.eco?105:62;
+      this.pointerTimer=setTimeout(watchCursor,delay);
+    };
+    watchCursor();
+    this.timeouts.push(setInterval(()=>void this.activities.poll().catch(e=>this.info(e.message)),1000),
       setInterval(()=>{this.db.prune();this.sync();},3600000));
   }
   private trayIcon(){return nativeImage.createFromPath(asset('assets/app.ico')).resize({width:32,height:32});}
+  private pointerTimer?:NodeJS.Timeout;
   stop(){
+    clearTimeout(this.pointerTimer);thumbnails.clear();
     this.stopped=true;
     this.timeouts.forEach(clearInterval);
     globalShortcut.unregisterAll();

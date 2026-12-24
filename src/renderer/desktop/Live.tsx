@@ -1,3 +1,4 @@
+import {ChatLogo} from './Messages';
 import {useId,useState,type ReactNode} from 'react';
 import {ClipboardCheck,ArrowDownToLine,ArrowUpFromLine,PauseCircle,BookOpenCheck,Check,ChevronRight,Folder,Inbox,MessageCircle,Music2,Pause,Play,SkipBack,SkipForward,X,TriangleAlert} from 'lucide-react';
 import type {Activity,Notice,Song,Work} from '../../shared/activities';
@@ -5,13 +6,8 @@ import {line} from '../../shared/activities';
 import {platformName} from '../task-status';
 import {Brands} from './Reports';
 
-export const priorities={saved:0,choose:1,reminder:2,review:3,result:4,chat:5};
-export function insertNotice(list:Notice[],next:Notice){
-  return [...list.filter(n=>!(n.kind==='result'&&next.kind==='result'&&n.job.key===next.job.key&&n.job.upload===next.job.upload)),next]
-    .sort((a,b)=>priorities[a.kind]-priorities[b.kind]).slice(0,12);
-}
 export const compactHeight=62;
-export const noticeWidths={choose:352,saved:320,chat:238,result:372,reminder:344,review:372};
+export const noticeWidths={choose:352,saved:320,chat:228,result:372,reminder:344,review:372};
 const call=(method:string,arg?:unknown)=>window.desk.call(method,arg).catch(()=>{});
 export function Artwork({src,music=false,fallback}:{src?:string;music?:boolean;fallback?:ReactNode}){
   const [bad,fail]=useState('');
@@ -45,8 +41,8 @@ export function Alert({n,done,choose,extra}:{n:Notice;extra?:ReactNode;done:()=>
     <button className="pillBtn" onClick={()=>{done();void call('reportDelete',{id:n.entry.id});}}>撤销</button></div>;
   if(n.kind==='reminder')return <div className="liveRow"><BookOpenCheck/><button className="entryText" onClick={()=>{done();void call('open',{page:'reports'});}}><strong>今日 {n.count} 项工作</strong><small>该填写日报了</small></button>
     {[false,...n.friday?[true]:[]].map(weekly=><button key={+weekly} className="pillBtn" onClick={()=>{done();void call('reportCopy',{week:weekly});}}>复制{weekly?'周':'日'}报</button>)}</div>;
-  if(n.kind==='chat')return <button className={'liveRow chat '+(n.app==='微信'?'green':'')} onClick={()=>{done();void call('activate',n.app);}}>
-    {n.icon?<img src={n.icon}/>:<MessageCircle/>}<strong>{n.app}</strong><small>新提醒</small><i className="brandDot"/><ChevronRight/></button>;
+  if(n.kind==='chat')return <button className={'liveRow chat '+(n.app==='微信'?'green':'')} onClick={()=>{done();if(!n.demo)void call('activate',n.app);}}>
+    <ChatLogo icon={n.icon} green={n.app==='微信'}/><span className="entryText"><strong>{n.app}</strong><small>{n.demo?'提醒效果预览':'收到新消息提醒'}</small></span></button>;
   const j=n.job,ok=j.status==='done';
   return <div className={'liveRow '+(ok?'success':'issue')}>
     <span className="liveGlyph">{ok?<Check/>:<TriangleAlert/>}</span>
@@ -69,7 +65,7 @@ function ProgressRing({percent}:{percent:number}){
       <circle className="arc" cx="24" cy="24" r="21" pathLength="100" stroke={'url(#'+id+')'} strokeLinecap="round"
         strokeDasharray="100" strokeDashoffset={100-percent} opacity={percent?1:0} transform="rotate(-90 24 24)"/>
     </svg>
-    <strong className={percent===100?'full':''}>{percent}<span>%</span></strong>
+    <strong key={percent} className={percent===100?'full':''}>{percent}<span>%</span></strong>
   </span>;
 }
 export function Job({job,mini=false,extra}:{job:Activity;mini?:boolean;extra?:ReactNode}){

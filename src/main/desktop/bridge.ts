@@ -10,6 +10,7 @@ export type Front={target:string;full:boolean;maximized:boolean;browser:boolean;
 export class Bridge{
   onPinHover?:(over:boolean)=>void;
   onEscape?:()=>void;
+  onActivated?:(app:'企业微信'|'微信')=>void;
   onFlash?:(app:'企业微信'|'微信')=>void;
   private child?:ChildProcessWithoutNullStreams;
   private pending=new Map<number,(value:any,error?:string)=>void>();
@@ -27,6 +28,7 @@ export class Bridge{
         if(msg.eventName==='change')this.onChange(msg.seq);
         else if(msg.eventName==='pinHover')this.onPinHover?.(msg.active);
         else if(msg.eventName==='dismiss')this.onEscape?.();
+        else if(msg.eventName==='activated')this.onActivated?.(msg.app);
         else if(msg.eventName==='flash')this.onFlash?.(msg.app);
         else this.pending.get(msg.id)?.(msg.value,msg.error);
       }catch{this.problem('无法读取 Windows 辅助程序的响应');}

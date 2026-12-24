@@ -22,7 +22,7 @@ export type Notice=
   |ReviewNotice
   |{kind:'choose';work:Work}
   |{kind:'saved';entry:Entry;count:number}
-  |{kind:'chat';app:Conversation;icon?:string}
+  |{kind:'chat';app:Conversation;icon?:string;demo?:boolean}
   |{kind:'result';job:Activity}
   |{kind:'reminder';count:number;friday:boolean};
 export type Edition='plain'|'number'|'date';

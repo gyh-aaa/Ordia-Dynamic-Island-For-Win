@@ -1,3 +1,5 @@
+import {Bell} from 'lucide-react';
+import {Messages,type InboxProps} from './Messages';
 import {useState,useEffect,useRef,useMemo, type MouseEvent} from 'react';
 import {Archive,ClipboardList,ClipboardPlus,Folder,File,ImageIcon,FileCode2,FolderPlus,FilePlus2,LayoutGrid,List,MoreHorizontal,Star,Pin,PinOff,Search,Check,Trash2,Copy,ArrowLeft,X,Settings2,Inbox,Link,Type,Pause,Play,ChevronRight,PackageOpen} from 'lucide-react';
 import {DeskState,DesktopPrefs,Page,ShelfItem} from '../../shared/desktop';
@@ -10,14 +12,14 @@ import {Settings} from './Settings';
 import QRCode from 'qrcode';
 
 const api=window.desk;
-const releaseTipKey='ordia.5.2.releaseTipDismissed';
+const releaseTipKey='ordia.5.3.releaseTipDismissed';
 function ReleaseTip(){
   const [dismissed,dismiss]=useState(()=>localStorage.getItem(releaseTipKey)==='1');
   if(dismissed)return null;
   return <aside className="pinTip">
     <ClipboardCheck aria-hidden="true"/>
-    <div><strong>5.2 新功能 · 反馈复测</strong>
-      <small>问题解决后，点「复测」查看作品。日报已支持 vivo。</small>
+    <div><strong>5.3 新功能 · 智能吸顶与消息中心</strong>
+      <small>窗口最大化时任务自动收成单行。点「消息」查看近期提醒。</small>
     </div>
     <button className="round" title="不再提示" aria-label="不再提示" onClick={()=>{
       dismiss(true);localStorage.setItem(releaseTipKey,'1');
@@ -25,7 +27,7 @@ function ReleaseTip(){
   </aside>;
 }
 const labels={image:'图片',file:'文件',folder:'文件夹',xml:'XML',json:'JSON',path:'路径',color:'颜色',link:'网址',text:'文本'};
-const title={reviews:'反馈复测',pins:'桌面贴图',reports:'工作日报',shelf:'文件暂存',history:'剪贴板',settings:'桌面设置'};
+const title={messages:'消息中心',reviews:'反馈复测',pins:'桌面贴图',reports:'工作日报',shelf:'文件暂存',history:'剪贴板',settings:'桌面设置'};
 function displayName(row:ShelfItem,compact:boolean){
   if(row.detail&&row.kind==='image')return '截图 · '+new Date(row.time).toLocaleTimeString('zh-CN',{hour12:false});
   return compact&&row.name.length>14?row.name.slice(0,6)+'…'+row.name.slice(-7):row.name;
@@ -41,15 +43,15 @@ export function Thumb({item,large=false}:{item:ShelfItem;large?:boolean}){
   const ref=useRef<HTMLSpanElement>(null);
   useEffect(()=>{
     if(item.kind!=='image'||item.missing)return;
-    let alive=true;
+    let epoch=0;
     const observer=new IntersectionObserver(entries=>{
-      if(entries.some(e=>e.isIntersecting)){
-        observer.disconnect();
-        api.call('thumb',{ids:[item.id],large}).then(v=>alive&&set(v)).catch(()=>{});
-      }
-    });
+      const request=++epoch;
+      if(entries[entries.length-1]?.isIntersecting){
+        api.call('thumb',{ids:[item.id],large}).then(v=>request===epoch&&set(v)).catch(()=>{});
+      }else if(!large)set('');
+    },{rootMargin:'100px'});
     observer.observe(ref.current!);
-    return ()=>{alive=false;observer.disconnect();};
+    return ()=>{epoch++;observer.disconnect();};
   },[item.id,large,item.missing]);
   const symbol=item.kind==='folder'||item.kind==='path'?Folder:item.kind==='link'?Link:item.kind==='image'?ImageIcon:
     /\.zip$/i.test(item.name)?Archive:/\.(xml|js|ts|json|py)$/i.test(item.name)||item.kind==='xml'||item.kind==='json'?FileCode2:item.paths.length?File:Type;
@@ -83,8 +85,8 @@ function pretty(row:ShelfItem) {
   indent(doc.documentElement,0);
   return (s.match(/^\s*<\?xml.*?\?>/)?.[0]||'')+new XMLSerializer().serializeToString(doc);
 }
-type Props={state:DeskState;page:Page;quick:boolean;pinned:boolean;batch:string[];onPin:()=>void;onPage:(p:Page)=>void;warn:(s:string)=>void};
-export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
+type Props={inbox:InboxProps;state:DeskState;page:Page;quick:boolean;pinned:boolean;batch:string[];onPin:()=>void;onPage:(p:Page)=>void;warn:(s:string)=>void};
+export function Panel({inbox,state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
   const history=page==='history', shelf=page==='shelf';
   const [search,setSearch]=useState(''),[filter,setFilter]=useState(batch.length?'本组':'全部');
   const [sel,set]=useState<string[]>([]),[menu,showMenu]=useState(false),[confirm,ask]=useState(false);
@@ -93,6 +95,7 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
   const query=useRef<HTMLInputElement>(null),container=useRef<HTMLDivElement>(null);
   const anchor=useRef('');
   const rows=useMemo(()=>{
+    if(!history&&!shelf)return [];
     const source=shelf?state.shelf:state.clips;
     return source.filter(r=>{
       if(filter==='本组'&&!batch.includes(r.id))return false;
@@ -102,7 +105,7 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
       if(filter==='文本'&&!r.text)return false;
       return !search||[r.name,r.text,r.source,...r.paths].join(' ').toLowerCase().includes(search.toLowerCase());
     });
-  },[state,shelf,search,filter,batch]);
+  },[state.shelf,state.clips,shelf,history,search,filter,batch]);
   const chosen=rows.filter(r=>sel.includes(r.id)), current=chosen[0]||rows[0];
   const ids=chosen.length?chosen.map(r=>r.id):current?[current.id]:[];
   const allFiles=chosen.length?chosen.every(i=>i.paths.length):!!current?.paths.length;
@@ -145,7 +148,7 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
         if(confirm)ask(false);else if(menu)showMenu(false);else if(view)preview(undefined);else if(search)setSearch('');else close();
         return;
       }
-      if(page==='reviews'||page==='pins'||page==='settings'||page==='reports'||menu||confirm||!current)return;
+      if((!history&&!shelf)||menu||confirm||!current)return;
       const input=e.target instanceof HTMLInputElement;
       if(input&&(search||!chosen.length)&&[' ','Delete'].includes(e.key))return;
       if(e.ctrlKey&&input&&(search||window.getSelection()?.toString()))return;
@@ -208,7 +211,7 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
     <footer>{view.kind==='image'&&<button onClick={()=>run('stick',{ids:[view.id]})}><Pin/>贴到桌面</button>}<button onClick={()=>run('copy')}>复制</button>{view.kind!=='folder'&&<button onClick={()=>run('save')}>另存为</button>}{history&&<button onClick={()=>run('stash')}>加入暂存</button>}</footer>
   </div>;
   return <div className={'panel '+(quick?'quick':'')}>
-    {page==='reviews'?<Reviews state={state} warn={warn}/>:page==='reports'?<Reports state={state} warn={warn}/>:<>
+    {page==='messages'?<Messages {...inbox} onPage={onPage} warn={warn}/>:page==='reviews'?<Reviews state={state} warn={warn}/>:page==='reports'?<Reports state={state} warn={warn}/>:<>
     <header><div><h2>{quick?'快速粘贴':title[page]}</h2>
       {page==='pins'?<small>{state.pins.length} 张</small>:page!=='settings'&&<small>{chosen.length?'已选 '+chosen.length:rows.length+' 项'}{shelf&&total?' · '+bytes(total):''}</small>}</div>
       <span className="spacer"/>
@@ -267,8 +270,8 @@ export function Panel({state,page,quick,pinned,batch,onPin,onPage,warn}:Props){
       </footer>:null}
     </>}
     </>}
-    {!quick?<nav>{([['shelf','暂存',Inbox],['history','剪贴板',ClipboardList],['reports','日报',BookOpenCheck],['pins','贴图',Pin],['reviews','复测',ClipboardCheck],['settings','设置',Settings2]] as const).map(([id,label,Glyph])=>
-      <button key={id} className={page===id?'active':''} onClick={()=>onPage(id)}><Glyph/>{label}{id==='reviews'&&state.reviews.unread>0&&<i className="reviewLight"/>}</button>)}</nav>:
+    {!quick?<nav>{([['shelf','暂存',Inbox],['history','剪贴板',ClipboardList],['reports','日报',BookOpenCheck],['pins','贴图',Pin],['reviews','复测',ClipboardCheck],...(state.prefs.center?[['messages','消息',Bell] as const]:[]),['settings','设置',Settings2]] as const).map(([id,label,Glyph])=>
+      <button key={id} className={page===id?'active':''} onClick={()=>onPage(id)}><Glyph/><span>{label}</span>{id==='messages'&&inbox.unseen&&<i className="messageLight"/>}{id==='reviews'&&state.reviews.unread>0&&<i className="reviewLight"/>}</button>)}</nav>:
       <small className="hint">↑ ↓ 选择　Enter 粘贴　Ctrl + Enter 复制　Esc 关闭</small>}
     {menu&&<div className="veil" onClick={()=>showMenu(false)}><div className="options scroll" onClick={e=>e.stopPropagation()}>
       {current&&<small>{current.name}</small>}{options.map(([label,cmd])=><button key={cmd} disabled={cmd==='clear'&&rows.every(r=>r.pinned)||cmd==='plain'&&!current?.text} onClick={()=>option(cmd)}>{label}<ChevronRight/></button>)}

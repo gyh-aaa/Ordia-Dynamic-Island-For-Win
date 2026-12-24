@@ -77,7 +77,11 @@ sealed partial class DesktopBridge : Form {
     }
     void Send(object data){Console.WriteLine(json.Serialize(data));}
     protected override void WndProc(ref Message m){
-        if(shellId!=0 && m.Msg==shellId && (m.WParam.ToInt64()&65535)==0x8006)OnFlash(m.LParam);
+        if(shellId!=0 && m.Msg==shellId){
+            long code=m.WParam.ToInt64()&65535;
+            if(code==0x8006)OnFlash(m.LParam);
+            else if((code==4 || code==0x8004)&&flashes.Count!=0)OnActivated(m.LParam);
+        }
         if(m.Msg==0x031D && watching){debounce.Stop();debounce.Start();}
         base.WndProc(ref m);
     }

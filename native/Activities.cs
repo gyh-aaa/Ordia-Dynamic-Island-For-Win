@@ -38,6 +38,10 @@ partial class DesktopBridge {
         flashes[app]=h;
         Send(new {eventName="flash",app});
     }
+    void OnActivated(IntPtr h){
+        string app=Messenger(h);
+        if(app!=""&&flashes.Remove(app))Send(new {eventName="activated",app});
+    }
     string AppIcon(string name){
         IntPtr h;
         if(!flashes.TryGetValue(name,out h)||Messenger(h)!=name)return null;

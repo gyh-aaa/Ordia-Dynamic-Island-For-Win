@@ -1,39 +1,36 @@
-/* The two negative corners are outside the animated content clip. */
-.islandGroup.docked {
-  --ink:#050506;
-  filter:drop-shadow(0 2px 3px #07112127);
+/* The entire dock is painted once. Only the interactive content is clipped. */
+.islandGroup.docked{
+  --ink:#060709;
+  left:0;
+  translate:0 var(--lift,0px);
+  isolation:isolate;
+  filter:drop-shadow(0 3px 5px #07112124);
 }
-.docked::before,.docked::after {
-  content:"";
-  position:absolute;
-  z-index:1;
-  top:0;
-  width:var(--lip);
-  height:var(--lip);
-  pointer-events:none;
-  background:radial-gradient(circle at var(--origin) 100%, transparent calc(var(--lip) - .55px),var(--ink) var(--lip));
-  transition:height .22s,width .22s;
+.dockSkin{display:none}
+.docked .dockSkin{
+  display:block;position:absolute;inset:0;width:100%;height:100%;
+  pointer-events:none;overflow:visible;fill:var(--ink);
 }
-.docked::before{right:calc(100% - .25px);--origin:0%}
-.docked::after{left:calc(100% - .25px);--origin:100%}
-.docked>.island {
-  background:var(--ink);
-  border-radius:0 0 var(--bend) var(--bend);
-  box-shadow:inset 0 -1px 0 #ffffff0a;
+.docked .satellite .dockSkin{z-index:-1}
+.docked>.island{
+  background:transparent;
+  border-radius:var(--cap) var(--cap) var(--bend) var(--bend);
+  box-shadow:none;
+  transition:opacity .23s;
   padding:0;
 }
-.docked>.island.panel{box-shadow:inset 0 -1px 0 #ffffff10}
-.docked:has(>.panel),.docked:has(>.choose){filter:drop-shadow(0 9px 13px #0513243b)}
+.docked:has(>.panel),.docked:has(>.choose),.docked:has(>.player){filter:drop-shadow(0 9px 13px #0513243b)}
 .docked:has(.fade){opacity:.66}
 .docked .island.fade{opacity:1}
 .docked .idle>.clock{
-  padding:0 .7em .1em;
-  gap:.97em;
+  padding:0 .56em .08em;
+  gap:.75em;
   line-height:1;
 }
-.docked .idle>.clock strong{font-size:1.1em;letter-spacing:-.025em}
-.docked .calendar{color:#d0d0d5;font-size:.9em}
-.docked .idle>.clock svg{height:1.15em;width:1.15em}
+.docked .idle>.clock strong{font-size:1.04em;font-weight:585;letter-spacing:-.023em}
+.docked .idle>.clock .seconds{color:#b0b2ba;font-weight:500}
+.docked .calendar{color:#c7cad2;font-size:.86em}
+.docked .idle>.clock svg{height:1.04em;width:1.04em}
 .docked .idle:hover{background:transparent}
 .docked .island.drop .dropZone{border-radius:0 0 var(--bend) var(--bend)}
 .docked .island.hover .links{padding-bottom:.18em}
@@ -69,4 +66,26 @@
 .docked.fused .satellite .miniJob:hover,.docked.fused .satellite .album:hover{background:#ffffff0d}
 .docked.fused .island>.liveRow{padding-right:.8em}
 .docked.fused .island>.shot{padding-right:.8em}
-.docked .island.thin{box-shadow:none}
+.docked .island.job:not(.shortcuts) .job{padding:0 1.07em;gap:.86em}
+.docked .island.job:not(.shortcuts) .job .art{width:2.29em;height:2.29em;border-radius:.78em;box-shadow:none}
+.docked .island.job:not(.shortcuts) .progressRing{width:2.86em}
+.docked .island.job.single .job{padding:0 .85em 0 1.14em;gap:.71em}
+.docked .island:is(.job,.song) .entryText small{
+  max-height:1.4em;transition:max-height var(--enter) var(--ease),opacity var(--enter),margin-top var(--enter);
+}
+.docked .island.single .liveRow .entryText small{max-height:0;opacity:0;margin-top:0}
+.docked .island.job .progressRing{transition:width var(--enter) var(--ease)}
+.docked .island.single .liveRow .entryText strong{font-size:1em}
+.docked .island.job.single .job .art{background:transparent;width:1.43em;height:1.5em;border-radius:.36em}
+.docked .island.job.single .job .progressRing{width:2.43em}
+.docked .island.single .progressRing strong{font-size:.76em}
+.docked .island.single .progressRing strong.full{font-size:.66em}
+.docked .island.single .track .art{width:1.9em;height:1.9em;border-radius:.55em}
+.docked .island.single .bars{height:1.28em}
+.docked .island.single .job.issue .art{color:#ffc169}
+.docked .island.chat .chatLogo{width:2.28em;height:2.28em}
+.docked:has(.single) .satellite .progressRing strong{font-size:.73em}
+.island.thin.pending::after{
+  content:"";position:absolute;inset:0 29%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#94ceff,transparent);
+}

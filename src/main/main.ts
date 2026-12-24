@@ -20,20 +20,19 @@ import { freshHuaweiUpload, resolveHuaweiImport } from './huawei-upload-job';
 import { hideCompleted, canCancelUpload } from './task-history';
 import {describeWork} from './desktop/activity';
 import { Desktop } from './desktop/desktop';
-import { mkdirSync, existsSync, copyFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import os from 'node:os';
 
-const legacyState=path.join(app.getPath('userData'),'archive-state.json');
+// Packaged Ordia starts fresh in 5.3. Never import a legacy queue on startup.
+// Keep this location stable across later updates so new records persist.
 const isolated=!!process.env.DESKTOP_TEST_HOME;
 const home=process.env.DESKTOP_TEST_HOME || path.resolve(app.isPackaged?path.dirname(process.execPath):app.getAppPath(),
-  app.isPackaged?'../DesktopData':'desktop-data',os.userInfo().username);
+  app.isPackaged?'../DesktopData/Ordia':'desktop-data',os.userInfo().username);
 for(const sub of ['session','logs','crashes'])mkdirSync(path.join(home,sub),{recursive:true});
 app.setPath('userData',home);
 app.setPath('sessionData',path.join(home,'session'));
 app.setAppLogsPath(path.join(home,'logs'));
 app.setPath('crashDumps',path.join(home,'crashes'));
-if(!isolated&&!existsSync(path.join(home,'archive-state.json'))&&existsSync(legacyState))
-  copyFileSync(legacyState,path.join(home,'archive-state.json'));
 let desktop:Desktop|undefined;
 if(!app.requestSingleInstanceLock())app.exit();
 app.on('second-instance',()=>desktop?.showWork());
@@ -66,7 +65,8 @@ function snapshot(): Snapshot & { listing: Listing | null; listError: string } {
 }
 function emit(force = false) {
   if (!force && Date.now() - lastEmit < 180) return;
-  lastEmit = Date.now(); const state=snapshot(); window?.webContents.send('app:state',state); desktop?.updateTasks(state);
+  lastEmit = Date.now(); const state=snapshot(); if(window?.isVisible()&&!window.isMinimized())window.webContents.send('app:state',state);
+  desktop?.updateTasks(state);
 }
 
 function archiveRoots() {
@@ -684,6 +684,8 @@ async function createWindow() {
     webPreferences: { preload: path.join(__dirname, '../preload/preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', e => e.preventDefault());
+  const catchUp=()=>window?.webContents.send('app:state',snapshot());
+  window.on('show',catchUp);window.on('restore',catchUp);
   window.on('focus', () => { void reconcileArchives().catch(console.warn); });
   if (process.env.VITE_DEV_SERVER_URL) await window.loadURL(process.env.VITE_DEV_SERVER_URL);
   else await window.loadFile(path.join(__dirname, '../../dist/index.html'));
@@ -702,7 +704,7 @@ app.whenReady().then(async () => {
   await reconcileArchives();
   await db.save(); registerIpc(); await createWindow();
   if (db.data.settings.archiveRoot || db.data.settings.searchRoots.length) void index.rebuild(() => emit()).then(() => emit(true));
-  setInterval(() => { if (!quitting) void reconcileArchives().catch(console.warn); }, 4000).unref();
+  setInterval(() => { if (!quitting&&window?.isVisible()&&!window.isMinimized()) void reconcileArchives().catch(console.warn); }, 4000).unref();
   setInterval(()=>{
     const interval=desktop?.feedbackInterval;
     if(!interval||quitting||syncRequest||!lastCheck||Date.now()-lastCheck<interval)return;

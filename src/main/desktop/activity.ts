@@ -1,5 +1,6 @@
 import type {Activity,Conversation,Notice,Song,Work} from '../../shared/activities';
-import {clockTime,dateKey,during} from '../../shared/activities';
+import {FlashGroups,chatMuted} from '../../shared/notices';
+import {clockTime,dateKey} from '../../shared/activities';
 import type {DeskEvent,DesktopPrefs} from '../../shared/desktop';
 import {Group,Job,HuaweiUploadJob,Snapshot,Listing} from '../../shared/types';
 import {workCoverPaths,workCoverUrl} from '../../shared/covers';
@@ -10,16 +11,12 @@ export function describeWork(group:Group,origin:string):Work{
   const path=workCoverPaths(group)[0];
   return {title:group.title.trim(),cover:path&&workCoverUrl(path,origin)};
 }
-export function muted(p:DesktopPrefs,app:Conversation,now:Date){
-  const time=clockTime(now);
-  return (app==='企业微信'?!p.wecom:!p.wechat)||now.getTime()<p.muteUntil||
-    (app==='微信'&&p.workOnly&&during(time,'09:00','18:00'))||
-    (p.dnd&&during(time,p.quietFrom,p.quietTo));
-}
+export const muted=chatMuted;
 export class Activities {
   private lastList?:Listing|null;
   private lastOrigin='';
-  private lastFlash=new Map<string,number>();
+  private flashes=new FlashGroups();
+  private icons=new Map<Conversation,string>();
   private states?:Map<Job|HuaweiUploadJob,string>;
   private rates=new Map<Job,{at:number;bytes:number;speed:number}>();
   private busy=false;
@@ -31,6 +28,14 @@ export class Activities {
   constructor(private p:DesktopPrefs,private book:Journal,private bridge:Bridge,
     private send:(e:DeskEvent)=>void,private available:()=>boolean,private warn:(s:string)=>void){
     bridge.onFlash=app=>void this.flash(app);
+    bridge.onActivated=app=>{
+      this.flashes.clear(app);
+      this.send({type:'clearChat',app});
+    };
+  }
+  get liveSlots(){
+    const job=!!(this.p.tasks&&this.current),music=!!(this.p.media&&this.song?.playing);
+    return job&&music&&this.p.split?2:job||music?1:0;
   }
   notice(notice:Notice){if(this.available())this.send({type:'notice',notice});}
   recognize(text:string){
@@ -44,10 +49,15 @@ export class Activities {
   }
   private async flash(app:Conversation){
     const now=new Date();
-    if(!this.available()||muted(this.p,app,now)||+now-(this.lastFlash.get(app)||0)<12000)return;
-    this.lastFlash.set(app,+now);
+    if(!this.available()||muted(this.p,app,now)||!this.flashes.accept(app,+now))return;
+    const cached=this.icons.get(app);
+    this.notice({kind:'chat',app,icon:cached});
+    if(cached)return;
     const icon=await this.bridge.call<string>('appIcon',{target:app}).catch(()=>undefined);
-    this.notice({kind:'chat',app,icon});
+    if(icon){
+      this.icons.set(app,icon);
+      if(this.available()&&!muted(this.p,app))this.send({type:'chatIcon',app,icon});
+    }
   }
   async poll(){
     if(!this.available())return;
@@ -61,8 +71,9 @@ export class Activities {
     this.busy=true;
     try{
       const song=await this.bridge.call<Song|null>('media');
-      this.mediaAfter=+now+(song?.playing?1700:3800);
+      this.mediaAfter=+now+(song?.playing?1700:this.p.eco?9600:4800);
       if(this.p.media&&this.available()&&(song||this.song)){
+        if(song&&!song.playing&&this.song&&!this.song.playing&&song.title===this.song.title&&song.source===this.song.source&&song.artist===this.song.artist&&song.seconds===this.song.seconds&&song.art===this.song.art)return;
         this.song=song||undefined;this.send({type:'song',song:this.song});
       }
     }catch{

@@ -1,0 +1,104 @@
+/* The same body, shoulders and foreground at every scale. */
+:root{font-family:"Inter Variable","Segoe UI Variable Text","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased}
+.islandGroup{--enter:180ms;--lead:65ms;--ease:cubic-bezier(.2,.76,.2,1);--ink:#050506}
+.fast{--enter:120ms;--lead:30ms}
+.islandGroup:not(.docked)>.island.panel{background:linear-gradient(160deg,#101114 0,#08090b 33%,#060608 84%);box-shadow:inset 0 1px 1px #ffffff26,0 14px 25px #09122850}
+.clock strong{font-weight:600;letter-spacing:-.025em}
+.clock strong span{animation:clockDigit var(--enter) var(--ease)}
+@keyframes clockDigit{from{opacity:.38;transform:translateY(-.15em)}}
+.clock .sun,.clock .moon{width:1.16em;height:1.16em}
+.idle>.clock{gap:.93em;padding-inline:.9em}
+.calendar{letter-spacing:.01em;color:#c3c4cc}
+.clockLine:has(.messageBadge) .idle{flex:1;min-width:0}
+.messageBadge,.messageLight,.links button{position:relative}
+.messageBadge{margin-right:.78em;color:#b0d7ff;border-radius:50%;width:1.28em;aspect-ratio:1}
+.messageBadge svg{width:1.1em;height:1.1em}
+.messageLight{position:absolute;top:8%;right:.28em;width:.48em;height:.48em;border-radius:50%;background:#81c5ff;box-shadow:0 0 0 1.5px #13161e}
+.messageBadge .messageLight{right:-.1em;top:-.09em}
+.island .links{padding-inline:.55em;gap:.12em}
+.island .links button{padding-inline:.54em;min-width:0;flex-shrink:1}
+.links button:has(.messageLight) svg{color:#8cc8ff}
+.island .links:has(button:nth-child(7)) button{padding-inline:.36em}
+.island .links:has(button:nth-child(7)) button:last-child span:empty{display:none}
+.links button:hover{background:#ffffff1c}
+button:disabled{pointer-events:none;opacity:.42}
+button:enabled:active{transform:scale(.965)}
+.panel header h2{font-weight:635;letter-spacing:-.03em}
+.panel header small,.messageRow time{font-variant-numeric:tabular-nums}
+.panel header small{color:#a2a5ad}
+div.panel:not(.island){animation:pageFade var(--enter) var(--ease) var(--lead) backwards;gap:.74em;padding:1.42em 1.48em 1.1em}
+@keyframes pageFade{from{opacity:0;transform:translateY(3px)}}
+.panel .empty{gap:.72em;color:#dedfe6;text-align:center}
+.panel .empty>svg{background:#151e29;border-radius:.97em;padding:.75em;width:4em;height:4em;stroke-width:1.55;color:#a9d3ff;margin-bottom:.2em}
+.panel .empty>small{font-size:.87em;color:#93969e}
+.panel .search,.optin,.pinTip{border-radius:1em}
+.panel nav{margin:0;padding:.32em;border-radius:1.32em;background:#17181b;box-shadow:inset 0 1px #ffffff09}
+.panel nav button{flex-direction:column;gap:.27em;line-height:1.2;padding:.54em 0;font-size:.85em;color:#a4a6b0;border-radius:1.12em}
+.panel nav button svg{height:1.48em;width:1.48em;stroke-width:1.78}
+.panel nav button.active{background:#2d3037;color:#f6f9ff}
+.panel nav button.active svg{color:#a6d4ff}
+.panel nav .messageLight,.panel nav .reviewLight{right:19%;top:13%}
+.prefTabs,.messageFilters{flex:none;display:flex;background:#191a1e;padding:.26em;border-radius:1em;gap:.08em}
+.prefTabs button,.panel .messageFilters button{flex:1 1 auto;font-size:.9em;padding:.54em .26em;border-radius:.83em;text-align:center;white-space:nowrap;color:#b8bac2}
+.prefTabs button.active,.panel .messageFilters button.active{color:white;background:#34363d}
+.preferences{animation:pageFade var(--enter) var(--ease);padding:0 .45em .3em}
+.preferences h3{font-size:.94em;color:#a5ccff;letter-spacing:.02em;margin-top:1.3em}
+.preferences h3:first-child{margin-top:.45em}
+.preferences p{font-size:.85em;line-height:1.6;color:#a5a7af}
+.preferences .setting{min-height:3.15em;gap:.6em}
+.setting input[type=checkbox]{margin:0;flex:none}
+.setting input[type=range]{width:clamp(4.5em,21vw,9em)}
+.setting select{padding:.44em .64em}
+.preferences .key,.preferences .wide{background:#1d2026;color:#c2dfff}
+.preferences .wide:hover{background:#282e37}
+.noticeList{padding-inline:.1em}
+.messageRow,.messageTarget{display:flex;align-items:center}
+.messageRow{border-bottom:1px solid #ffffff0d;gap:.4em}
+.messageRow:last-child{border:0}
+.messageTarget{gap:.88em;flex:1;min-width:0;justify-content:flex-start;text-align:left;padding:.8em .55em;border-radius:1em}
+.messageTarget strong{font-size:1.04em;font-weight:590}
+.messageTarget small{margin-top:.2em}
+.messageRow time{color:#8d919d;font-size:.81em}
+.messageRow .clearOne{width:2em;height:2em;border-radius:50%;color:#a8acb7}
+.messageRow .clearOne svg{width:1em}
+.chatLogo,.messageIcon{width:2.56em;height:2.56em;flex:none;border-radius:.84em;display:grid;place-items:center;color:#93ccff;background:#162438;overflow:hidden}
+.chatLogo.green,.messageIcon.review{color:#6fe9ac;background:#0f2b22}
+.chatLogo:has(img){background:transparent}
+.chatLogo img,.chat .chatLogo img{width:100%;height:100%;object-fit:contain}
+.chatLogo svg,.chat .chatLogo svg:last-child{color:inherit;width:1.5em;height:1.5em;stroke-width:1.85}
+.messageIcon.problem{color:#ffc688;background:#322318}
+.messageIcon.reminder{color:#c6b5ff;background:#251f3a}
+.liveRow.chat{animation:none;gap:.9em;color:white;padding-inline:1.38em}
+.liveRow.chat .entryText small{color:#aaaeb8;font-size:.91em}
+.liveRow.chat .entryText strong{font-size:1.075em;font-weight:600}
+.liveRow.chat .chatLogo{animation:logoIn var(--enter) var(--ease) backwards}
+.liveRow.chat .entryText{animation:messageIn var(--enter) var(--ease) var(--lead) backwards}
+@keyframes logoIn{from{opacity:.18;transform:scale(.92)}}
+@keyframes messageIn{from{opacity:0;transform:translateY(3px)}}
+.progressRing strong{animation:pageFade 135ms var(--ease);letter-spacing:-.035em}
+.progressRing svg{stroke-width:3.3}
+.progressRing .arc{transition-duration:.27s}
+.eco .bars i{animation:none}
+.eco .sun,.eco.docked{filter:none}
+.fast .liveRow:not(.chat),.fast .chooseWork,.fast .satellite,.fast .progressRing strong{animation-duration:125ms}
+.fast button,.fast .progressRing .arc{transition-duration:.12s}
+.islandGroup .satellite.separate{animation:none;left:calc(100% + var(--slide));overflow:visible;isolation:isolate;z-index:-1}
+.satellite.retiring{pointer-events:none}
+.satellite.separate .miniJob,.satellite.separate .album{overflow:hidden;border-radius:inherit}
+.docked .satellite.separate{border-radius:0 0 var(--bend) var(--bend);background:transparent;box-shadow:none}
+.islandNeck{position:absolute;width:calc(var(--gap) + 1.6em);height:95%;right:calc(100% - .8em);top:2.5%;background:#070709;pointer-events:none;transform:scaleY(var(--neck));z-index:-1;clip-path:polygon(0 0,32% 27%,50% 33%,68% 27%,100% 0,100% 100%,68% 73%,50% 67%,32% 73%,0 100%)}
+.docked .islandNeck{background:var(--ink);transform-origin:top;top:0;clip-path:polygon(0 0,100% 0,100% 100%,73% 62%,58% 55%,42% 55%,27% 62%,0 100%)}
+.docked.fused>.satellite{height:min(var(--diameter),var(--slot))}
+.docked.fused>.satellite::before{background:linear-gradient(transparent,#ffffff36 20%,#ffffff36 80%,transparent)}
+@media(max-height:540px){
+  div.panel:not(.island){gap:.53em;padding:1em 1.2em .88em}
+  .panel nav button{flex-direction:row;font-size:.88em;gap:.27em;min-height:2.45em}
+  .panel nav button svg{width:1.16em;height:1.16em}
+  .empty>svg{display:none}
+}
+@media(max-width:400px){
+  .panel nav button svg{display:none}
+  .links button{flex-direction:column;gap:.15em}
+  .setting{flex-wrap:wrap}
+  .panel .messageFilters button{font-size:.81em}
+}

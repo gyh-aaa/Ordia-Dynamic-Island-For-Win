@@ -1,6 +1,6 @@
 {
   "name": "ai-component-archive",
-  "version": "5.2.0",
+  "version": "5.3.0",
   "private": true,
   "description": "AI 组件测试归档工具",
   "main": "dist-electron/main/main.js",
@@ -9,9 +9,9 @@
     "electron:compile": "npm run native && tsc -p tsconfig.electron.json",
     "build": "tsc -p tsconfig.json && vite build && npm run electron:compile",
     "test": "vitest run",
-    "dist": "npm run build && electron-builder --win nsis",
+    "dist": "npm run build && powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/check-desktop-output.ps1 release/v5.3.0/win-unpacked && electron-builder --win nsis -c.directories.output=release/v5.3.0 -c.electronDist=node_modules/electron/dist --publish never",
     "native": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/build.ps1",
-    "pack:desktop": "npm run build && powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/check-desktop-output.ps1 release/v5.2.0/win-unpacked && electron-builder --win --dir -c.directories.output=release/v5.2.0 -c.electronDist=node_modules/electron/dist -c.win.signAndEditExecutable=false"
+    "pack:desktop": "npm run build && powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/check-desktop-output.ps1 release/v5.3.0/win-unpacked && electron-builder --win --dir -c.directories.output=release/v5.3.0 -c.electronDist=node_modules/electron/dist -c.win.signExecutable=false --publish never"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

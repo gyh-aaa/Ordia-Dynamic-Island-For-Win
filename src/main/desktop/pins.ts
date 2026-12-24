@@ -1,3 +1,4 @@
+import {thumbnails} from './thumbs';
 import {app,BrowserWindow,dialog,ipcMain,Menu,nativeImage,screen} from 'electron';
 import type {MenuItemConstructorOptions as MenuItem} from 'electron';
 import path from 'node:path';
@@ -38,7 +39,7 @@ export class Pins{
   }
   thumb(id:string){
     const t=this.get(id);
-    return nativeImage.createThumbnailFromPath(t.state.paths[0],{width:224,height:148}).then(i=>i.toDataURL());
+    return thumbnails.read(t.state.paths[0],224,148);
   }
   private get(id:string){
     const tile=this.tiles.get(id);
